@@ -4,6 +4,8 @@
     gelombang: 'Gelombang II',
     tahunAkademik: '2027/2028',
     biayaPendaftaran: 'Rp200.000',
+    sppMinPersen: 50,
+    biayaPendaftaranLengkap: 'Rp200.000 + minimal 50% SPP',
     kontak: {
       nama: 'Fajar Ramadhan, S.Pd., M.T',
       jabatan: 'Ketua Program Studi Teknik Elektronika',
@@ -28,16 +30,17 @@
     ]
   };
   const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
+  const minSpp = p => p.spp * pmb.sppMinPersen / 100;
   const semuaProdi = pmb.d3.map(p => 'D3 ' + p.nama).concat(pmb.d4.map(p => p.nama + ' (' + p.gelar + ')'));
   const faq = [
     { q: 'Apa saja program studi yang dibuka pada PMB Politeknik Dewantara Gelombang II 2027/2028?',
       a: 'Program Diploma Tiga (A.Md.T): Teknik Sipil, Mesin Otomotif, dan Teknik Elektronika. Program Sarjana Terapan: Teknologi Rekayasa Multimedia (S.Tr.Kom), Teknologi Rekayasa Pangan (S.Tr.P), Arsitektur Bangunan Gedung (S.Tr.Ars), dan Teknologi Pertambangan (Metalurgi) (S.Tr.T).' },
     { q: 'Berapa biaya pendaftaran dan SPP di Politeknik Dewantara?',
-      a: 'Biaya pendaftaran Rp200.000. SPP Rp1.200.000 untuk Teknik Sipil, Mesin Otomotif, Teknik Elektronika, Teknologi Rekayasa Multimedia, Teknologi Rekayasa Pangan, dan Arsitektur Bangunan Gedung, sedangkan Teknologi Pertambangan (Metalurgi) Rp1.800.000.' },
+      a: 'Biaya pendaftaran Rp200.000 ditambah pembayaran minimal 50% SPP (Rp600.000 untuk prodi ber-SPP Rp1.200.000, Rp900.000 untuk Teknologi Pertambangan). SPP Rp1.200.000 untuk Teknik Sipil, Mesin Otomotif, Teknik Elektronika, Teknologi Rekayasa Multimedia, Teknologi Rekayasa Pangan, dan Arsitektur Bangunan Gedung, sedangkan Teknologi Pertambangan (Metalurgi) Rp1.800.000.' },
     { q: 'Apakah tersedia beasiswa di Politeknik Dewantara?',
       a: 'Ya, tersedia beasiswa bagi calon mahasiswa yang kurang mampu dan berprestasi. Pilih jalur Beasiswa pada formulir pendaftaran online, lalu bergabung ke grup WhatsApp sesuai jenis beasiswa (KIP Kuliah, Tahfidz, Kredit Mahasiswa, atau Prestasi).' },
     { q: 'Bagaimana cara mendaftar kuliah di Politeknik Dewantara?',
-      a: 'Pilih program studi, transfer biaya pendaftaran Rp200.000 ke rekening resmi Politeknik Dewantara, isi formulir pendaftaran online dan unggah bukti transfer, lalu konfirmasi melalui WhatsApp ke ' + pmb.kontak.tampil + ' (' + pmb.kontak.nama + ').' },
+      a: 'Pilih program studi, transfer biaya pendaftaran Rp200.000 + minimal 50% SPP ke rekening resmi Politeknik Dewantara, isi formulir pendaftaran online dan unggah bukti transfer, lalu konfirmasi melalui WhatsApp ke ' + pmb.kontak.tampil + ' (' + pmb.kontak.nama + ').' },
     { q: 'Di mana lokasi Politeknik Dewantara dan siapa yang bisa dihubungi?',
       a: 'Politeknik Dewantara berada di Palopo, Sulawesi Selatan. Informasi PMB dapat ditanyakan ke ' + pmb.kontak.nama + ', ' + pmb.kontak.jabatan + ', WhatsApp ' + pmb.kontak.tampil + ', atau Instagram @pmbpoliteknikdewantara.' }
   ];
@@ -230,6 +233,10 @@
     .prodi-card .spp { margin-top: auto; padding-top: .8rem; border-top: 1px dashed #e2e8f0; }
     .prodi-card .spp small { color: var(--pmb-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; display: block; }
     .prodi-card .spp b { font-size: 1.2rem; color: var(--pmb-blue); }
+    .prodi-card .spp-min { margin-top: .6rem; }
+    .prodi-card .spp-min small { color: var(--pmb-muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; display: block; }
+    .prodi-card .spp-min b { font-size: 1rem; color: #0f766e; }
+    .prodi-card .spp-min i { color: var(--pmb-muted); font-style: normal; font-size: .75rem; }
     .prodi-card .spp i { color: var(--pmb-muted); font-style: normal; font-size: .8rem; }
     .prodi-card.highlight { border-color: var(--pmb-gold); box-shadow: 0 0 0 3px rgba(251,191,36,.25); }
     .prodi-card .ribbon {
@@ -422,7 +429,7 @@
             <div class="col-md-4">
                 <div class="stat-card">
                     <div class="ico gold"><i class="bi bi-ticket-perforated-fill"></i></div>
-                    <div><small>Biaya Pendaftaran</small><strong><%= pmb.biayaPendaftaran %></strong></div>
+                    <div><small>Biaya Pendaftaran</small><strong><%= pmb.biayaPendaftaranLengkap %></strong></div>
                 </div>
             </div>
             <div class="col-md-4">
@@ -451,6 +458,7 @@
                         <h3><%= p.nama %></h3>
                         <span class="gelar">Gelar: A.Md.T</span>
                         <div class="spp"><small>Biaya SPP</small><b><%= rp(p.spp) %></b> <i>/ semester</i></div>
+                        <div class="spp-min"><small>Bayar di awal (min.)</small><b><%= rp(200000 + minSpp(p)) %></b> <i>= Rp200.000 + <%= pmb.sppMinPersen %>% SPP</i></div>
                     </div>
                 </div>
                 <% }); %>
@@ -465,6 +473,7 @@
                         <h3><%= p.nama %></h3>
                         <span class="gelar">Gelar: <%= p.gelar %></span>
                         <div class="spp"><small>Biaya SPP</small><b><%= rp(p.spp) %></b> <i>/ semester</i></div>
+                        <div class="spp-min"><small>Bayar di awal (min.)</small><b><%= rp(200000 + minSpp(p)) %></b> <i>= Rp200.000 + <%= pmb.sppMinPersen %>% SPP</i></div>
                     </div>
                 </div>
                 <% }); %>
@@ -495,7 +504,8 @@
                         <div class="i-ico"><i class="bi bi-receipt-cutoff"></i></div>
                         <h4>Biaya Pendaftaran</h4>
                         <div class="big-price mb-2"><%= pmb.biayaPendaftaran %></div>
-                        <p>Dibayarkan sekali di awal. Biaya SPP per program studi tercantum pada bagian Program Studi di atas.</p>
+                        <p class="mb-1"><strong>+ minimal <%= pmb.sppMinPersen %>% SPP</strong></p>
+                        <p>Dibayarkan di awal saat pendaftaran. Nominal SPP per program studi tercantum pada bagian Program Studi di atas.</p>
                     </div>
                 </div>
                 <div class="col-lg-5">
@@ -535,7 +545,7 @@
             </div>
             <div class="row g-3">
                 <div class="col-sm-6 col-lg-3"><div class="step-card"><div class="no">1</div><h5>Pilih program studi</h5><p>Tentukan jenjang dan prodi yang diminati.</p></div></div>
-                <div class="col-sm-6 col-lg-3"><div class="step-card"><div class="no">2</div><h5>Bayar pendaftaran</h5><p><%= pmb.biayaPendaftaran %> ke salah satu rekening resmi.</p></div></div>
+                <div class="col-sm-6 col-lg-3"><div class="step-card"><div class="no">2</div><h5>Bayar pendaftaran</h5><p><%= pmb.biayaPendaftaranLengkap %> ke salah satu rekening resmi.</p></div></div>
                 <div class="col-sm-6 col-lg-3"><div class="step-card"><div class="no">3</div><h5>Isi formulir &amp; unggah bukti</h5><p>Lengkapi data diri dan unggah bukti transfer.</p></div></div>
                 <div class="col-sm-6 col-lg-3"><div class="step-card"><div class="no">4</div><h5>Konfirmasi WhatsApp</h5><p>Panitia memverifikasi data dan menghubungi Anda.</p></div></div>
             </div>
@@ -598,7 +608,7 @@
             <div class="form-shell">
                 <div class="biaya-note mb-4">
                     <i class="bi bi-info-circle-fill me-1"></i>
-                    Biaya pendaftaran <strong><%= pmb.biayaPendaftaran %></strong>. Transfer terlebih dahulu, lalu unggah bukti pembayaran pada formulir ini.
+                    Biaya pendaftaran <strong><%= pmb.biayaPendaftaranLengkap %></strong> (sesuai SPP program studi yang dipilih). Transfer terlebih dahulu, lalu unggah bukti pembayaran pada formulir ini.
                 </div>
                 <form action="/pmb/submit" method="POST" enctype="multipart/form-data">
                     <div class="row g-4">
@@ -685,7 +695,7 @@
                                 <span class="input-group-text"><i class="bi bi-cloud-arrow-up"></i></span>
                                 <input type="file" id="bukti" name="bukti_pembayaran" class="form-control" accept="image/jpeg,image/png,.pdf" required>
                             </div>
-                            <small class="text-muted mt-1 d-block"><i class="bi bi-info-circle"></i> Foto/scan bukti transfer biaya pendaftaran (JPG, PNG, atau PDF, maks. 2MB)</small>
+                            <small class="text-muted mt-1 d-block"><i class="bi bi-info-circle"></i> Foto/scan bukti transfer biaya pendaftaran + minimal 50% SPP (JPG, PNG, atau PDF, maks. 2MB)</small>
                             <small class="text-danger d-none" id="fileErr"></small>
                         </div>
                         <div class="col-12">
