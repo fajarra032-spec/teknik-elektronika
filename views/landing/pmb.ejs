@@ -110,9 +110,10 @@
     /* ===== HERO ===== */
     .pmb-hero {
         position: relative;
-        overflow: hidden;
+        isolation: isolate;
         color: #fff;
-        padding: 4rem 0 6.5rem;
+        /* +10px: navbar fixed (±86px) lebih tinggi dari padding-top body (76px) */
+        padding: calc(4rem + 10px) 0 7.5rem;
         background:
             radial-gradient(900px 400px at 85% 0%, rgba(56,189,248,.35), transparent 60%),
             radial-gradient(700px 400px at 0% 100%, rgba(11,94,215,.55), transparent 60%),
@@ -172,6 +173,7 @@
         transform: rotate(2.5deg);
         transition: transform .3s;
         cursor: zoom-in;
+        background: #0a2e72; /* tetap terlihat bila gambar flyer belum ada */
     }
     .hero-flyer:hover { transform: rotate(0deg) scale(1.02); }
     .hero-flyer img { width: 100%; height: auto; aspect-ratio: 1024 / 1280; object-fit: cover; display: block; }
@@ -374,7 +376,7 @@
     }
 
     @media (max-width: 991px) {
-        .pmb-hero { padding: 3rem 0 6rem; text-align: center; }
+        .pmb-hero { padding: 3rem 0 7rem; text-align: center; }
         .pmb-hero p.sub { margin-left: auto; margin-right: auto; }
         .hero-flyer { margin-top: 2rem; max-width: 280px; }
     }
