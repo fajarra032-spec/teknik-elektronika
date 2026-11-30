@@ -1,11 +1,19 @@
 <%
-  // ===== DATA PMB (ubah di sini saja bila ada perubahan) =====
+  // ===== DATA PMB =====
+  // Periode, biaya, SPP, dan flyer diatur admin di /admin/pmb/pengaturan (dikirim route sebagai pmbCfg).
+  // Hanya kontak & Instagram yang masih diubah di sini.
+  const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
+  const cfg = pmbCfg;
   const pmb = {
-    gelombang: 'Gelombang II',
-    tahunAkademik: '2027/2028',
-    biayaPendaftaran: 'Rp200.000',
-    sppMinPersen: 50,
-    biayaPendaftaranLengkap: 'Rp200.000 + minimal 50% SPP',
+    gelombang: cfg.gelombang,
+    tahunAkademik: cfg.tahunAkademik,
+    biayaAngka: cfg.biayaPendaftaran,
+    biayaPendaftaran: rp(cfg.biayaPendaftaran),
+    sppMinPersen: cfg.sppMinPersen,
+    biayaPendaftaranLengkap: rp(cfg.biayaPendaftaran) + ' + minimal ' + cfg.sppMinPersen + '% SPP',
+    flyerUrl: cfg.flyerUrl,
+    flyerW: cfg.flyerW,
+    flyerH: cfg.flyerH,
     kontak: {
       nama: 'Fajar Ramadhan, S.Pd., M.T',
       jabatan: 'Ketua Program Studi Teknik Elektronika',
@@ -17,30 +25,29 @@
       { label: '@politeknikdewantara', url: 'https://www.instagram.com/politeknikdewantara' },
       { label: '@pmbpoliteknikdewantara', url: 'https://www.instagram.com/pmbpoliteknikdewantara' }
     ],
-    d3: [
-      { nama: 'Teknik Sipil', spp: 1200000, icon: 'bi-bricks' },
-      { nama: 'Mesin Otomotif', spp: 1200000, icon: 'bi-gear-wide-connected' },
-      { nama: 'Teknik Elektronika', spp: 1200000, icon: 'bi-cpu' }
-    ],
-    d4: [
-      { nama: 'Teknologi Rekayasa Multimedia', gelar: 'S.Tr.Kom', spp: 1200000, icon: 'bi-film' },
-      { nama: 'Teknologi Rekayasa Pangan', gelar: 'S.Tr.P', spp: 1200000, icon: 'bi-egg-fried' },
-      { nama: 'Arsitektur Bangunan Gedung', gelar: 'S.Tr.Ars', spp: 1200000, icon: 'bi-buildings' },
-      { nama: 'Teknologi Pertambangan (Metalurgi)', gelar: 'S.Tr.T', spp: 1800000, icon: 'bi-minecart-loaded' }
-    ]
+    d3: cfg.prodi.filter(p => p.jenjang === 'd3'),
+    d4: cfg.prodi.filter(p => p.jenjang === 'd4')
   };
-  const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
-  const minSpp = p => p.spp * pmb.sppMinPersen / 100;
+  const minSpp = p => Math.round(p.spp * pmb.sppMinPersen / 100);
+  const bayarAwal = p => pmb.biayaAngka + minSpp(p);
   const semuaProdi = pmb.d3.map(p => 'D3 ' + p.nama).concat(pmb.d4.map(p => p.nama + ' (' + p.gelar + ')'));
+  const daftarNama = arr => arr.length > 1 ? arr.slice(0, -1).join(', ') + ', dan ' + arr[arr.length - 1] : arr[0];
+  // Kelompokkan prodi menurut besaran SPP (urut dari yang terbanyak prodinya)
+  const grupSpp = {};
+  cfg.prodi.forEach(p => { (grupSpp[p.spp] = grupSpp[p.spp] || []).push(p); });
+  const grupUrut = Object.keys(grupSpp).map(k => ({ spp: Number(k), prodi: grupSpp[k] })).sort((a, b) => b.prodi.length - a.prodi.length || a.spp - b.spp);
+  const teksSpp = grupUrut.map(g => rp(g.spp) + ' untuk ' + daftarNama(g.prodi.map(p => p.nama))).join('; ');
+  const teksAwal = grupUrut.map(g => rp(bayarAwal(g.prodi[0])) + ' untuk SPP ' + rp(g.spp)).join(', ');
+  const periode = pmb.gelombang + ' ' + pmb.tahunAkademik;
   const faq = [
-    { q: 'Apa saja program studi yang dibuka pada PMB Politeknik Dewantara Gelombang II 2027/2028?',
-      a: 'Program Diploma Tiga (A.Md.T): Teknik Sipil, Mesin Otomotif, dan Teknik Elektronika. Program Sarjana Terapan: Teknologi Rekayasa Multimedia (S.Tr.Kom), Teknologi Rekayasa Pangan (S.Tr.P), Arsitektur Bangunan Gedung (S.Tr.Ars), dan Teknologi Pertambangan (Metalurgi) (S.Tr.T).' },
+    { q: 'Apa saja program studi yang dibuka pada PMB Politeknik Dewantara ' + periode + '?',
+      a: 'Program Diploma Tiga (A.Md.T): ' + daftarNama(pmb.d3.map(p => p.nama)) + '. Program Sarjana Terapan: ' + daftarNama(pmb.d4.map(p => p.nama + ' (' + p.gelar + ')')) + '.' },
     { q: 'Berapa biaya pendaftaran dan SPP di Politeknik Dewantara?',
-      a: 'Biaya pendaftaran Rp200.000 ditambah pembayaran minimal 50% SPP (Rp600.000 untuk prodi ber-SPP Rp1.200.000, Rp900.000 untuk Teknologi Pertambangan). SPP Rp1.200.000 untuk Teknik Sipil, Mesin Otomotif, Teknik Elektronika, Teknologi Rekayasa Multimedia, Teknologi Rekayasa Pangan, dan Arsitektur Bangunan Gedung, sedangkan Teknologi Pertambangan (Metalurgi) Rp1.800.000.' },
+      a: 'Biaya pendaftaran ' + pmb.biayaPendaftaran + ' ditambah pembayaran minimal ' + pmb.sppMinPersen + '% SPP, sehingga total yang dibayar di awal ' + teksAwal + '. SPP per semester: ' + teksSpp + '.' },
     { q: 'Apakah tersedia beasiswa di Politeknik Dewantara?',
       a: 'Ya, tersedia beasiswa bagi calon mahasiswa yang kurang mampu dan berprestasi. Pilih jalur Beasiswa pada formulir pendaftaran online, lalu bergabung ke grup WhatsApp sesuai jenis beasiswa (KIP Kuliah, Tahfidz, Kredit Mahasiswa, atau Prestasi).' },
     { q: 'Bagaimana cara mendaftar kuliah di Politeknik Dewantara?',
-      a: 'Pilih program studi, transfer biaya pendaftaran Rp200.000 + minimal 50% SPP ke rekening resmi Politeknik Dewantara, isi formulir pendaftaran online dan unggah bukti transfer, lalu konfirmasi melalui WhatsApp ke ' + pmb.kontak.tampil + ' (' + pmb.kontak.nama + ').' },
+      a: 'Pilih program studi, transfer biaya pendaftaran ' + pmb.biayaPendaftaranLengkap + ' ke rekening resmi Politeknik Dewantara, isi formulir pendaftaran online dan unggah bukti transfer, lalu konfirmasi melalui WhatsApp ke ' + pmb.kontak.tampil + ' (' + pmb.kontak.nama + ').' },
     { q: 'Di mana lokasi Politeknik Dewantara dan siapa yang bisa dihubungi?',
       a: 'Politeknik Dewantara berada di Palopo, Sulawesi Selatan. Informasi PMB dapat ditanyakan ke ' + pmb.kontak.nama + ', ' + pmb.kontak.jabatan + ', WhatsApp ' + pmb.kontak.tampil + ', atau Instagram @pmbpoliteknikdewantara.' }
   ];
@@ -54,7 +61,7 @@
       alternateName: 'Polidewa',
       url: 'https://polidewa.ac.id',
       logo: 'https://polidewa.ac.id/wp-content/uploads/2025/11/Desain-tanpa-judul-1.png',
-      image: BASE + '/images/pmb-gelombang2-2027-2028.jpg',
+      image: pmb.flyerUrl ? BASE + pmb.flyerUrl : undefined,
       address: { '@type': 'PostalAddress', addressLocality: 'Palopo', addressRegion: 'Sulawesi Selatan', addressCountry: 'ID' },
       sameAs: pmb.instagram.map(i => i.url),
       contactPoint: { '@type': 'ContactPoint', telephone: pmb.kontak.tel, contactType: 'admissions', areaServed: 'ID', availableLanguage: 'id', name: pmb.kontak.nama }
@@ -66,7 +73,7 @@
       url: BASE + '/pmb',
       name: 'PMB Politeknik Dewantara ' + pmb.gelombang + ' ' + pmb.tahunAkademik,
       inLanguage: 'id-ID',
-      primaryImageOfPage: BASE + '/images/pmb-gelombang2-2027-2028.jpg',
+      primaryImageOfPage: pmb.flyerUrl ? BASE + pmb.flyerUrl : undefined,
       isPartOf: { '@type': 'WebSite', name: 'Teknik Elektronika Politeknik Dewantara', url: BASE },
       about: { '@id': BASE + '/pmb#org' }
     },
@@ -181,7 +188,7 @@
         background: #0a2e72; /* tetap terlihat bila gambar flyer belum ada */
     }
     .hero-flyer:hover { transform: rotate(0deg) scale(1.02); }
-    .hero-flyer img { width: 100%; height: auto; aspect-ratio: 1024 / 1280; object-fit: cover; display: block; }
+    .hero-flyer img { width: 100%; height: auto; display: block; } /* rasio asli flyer dipertahankan (tidak dipotong) */
     .hero-flyer .zoom-tip {
         position: absolute; right: .6rem; bottom: .6rem;
         background: rgba(2,10,35,.75); color: #fff; font-size: .75rem;
@@ -433,22 +440,24 @@
     <section class="pmb-hero">
         <div class="container">
             <div class="row align-items-center g-4">
-                <div class="col-lg-7">
+                <div class="<%= pmb.flyerUrl ? 'col-lg-7' : 'col-lg-10' %>">
                     <span class="pmb-eyebrow"><i class="bi bi-mortarboard-fill"></i> Politeknik Dewantara · Palopo</span>
                     <h1>Penerimaan <span>Mahasiswa Baru</span></h1>
                     <div class="pmb-gel"><%= pmb.gelombang %> · Tahun Akademik <%= pmb.tahunAkademik %></div>
-                    <p class="sub">Pilih 3 program Diploma Tiga atau 4 program Sarjana Terapan. Tersedia beasiswa bagi yang kurang mampu dan berprestasi.</p>
+                    <p class="sub">Pilih <%= pmb.d3.length %> program Diploma Tiga atau <%= pmb.d4.length %> program Sarjana Terapan. Tersedia beasiswa bagi yang kurang mampu dan berprestasi.</p>
                     <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start">
                         <a href="#pendaftaran" class="btn btn-hero btn-hero-main">Daftar Sekarang <i class="bi bi-arrow-down-circle ms-1"></i></a>
                         <a href="#program-studi" class="btn btn-hero btn-hero-ghost">Lihat Program Studi</a>
                     </div>
                 </div>
+                <% if (pmb.flyerUrl) { %>
                 <div class="col-lg-5">
-                    <a class="hero-flyer" href="/images/pmb-gelombang2-2027-2028.jpg" target="_blank" rel="noopener" aria-label="Lihat flyer PMB ukuran penuh">
-                        <img src="/images/pmb-gelombang2-2027-2028.jpg" width="1024" height="1280" fetchpriority="high" decoding="async" alt="Flyer Penerimaan Mahasiswa Baru Gelombang II Tahun Akademik 2027/2028 Politeknik Dewantara">
+                    <a class="hero-flyer" href="<%= pmb.flyerUrl %>" target="_blank" rel="noopener" aria-label="Lihat flyer PMB ukuran penuh">
+                        <img src="<%= pmb.flyerUrl %>" width="<%= pmb.flyerW %>" height="<%= pmb.flyerH %>" fetchpriority="high" decoding="async" alt="Flyer Penerimaan Mahasiswa Baru <%= pmb.gelombang %> Tahun Akademik <%= pmb.tahunAkademik %> Politeknik Dewantara">
                         <span class="zoom-tip"><i class="bi bi-zoom-in"></i> Flyer</span>
                     </a>
                 </div>
+                <% } %>
             </div>
         </div>
     </section>
@@ -482,7 +491,7 @@
             <div class="sec-head">
                 <div class="tag">Program Studi</div>
                 <h2>Pilih jalur kariermu</h2>
-                <p>Biaya SPP ditampilkan per semester sesuai ketentuan Gelombang II.</p>
+                <p>Biaya SPP ditampilkan per semester sesuai ketentuan <%= pmb.gelombang %>.</p>
             </div>
 
             <div class="jenjang-label"><i class="bi bi-diagram-3-fill"></i> Diploma Tiga (A.Md.T)</div>
@@ -495,7 +504,7 @@
                         <h3><%= p.nama %></h3>
                         <span class="gelar">Gelar: A.Md.T</span>
                         <div class="spp"><small>Biaya SPP</small><b><%= rp(p.spp) %></b> <i>/ semester</i></div>
-                        <div class="spp-min"><small>Bayar di awal (min.)</small><b><%= rp(200000 + minSpp(p)) %></b> <i>= Rp200.000 + <%= pmb.sppMinPersen %>% SPP</i></div>
+                        <div class="spp-min"><small>Bayar di awal (min.)</small><b><%= rp(bayarAwal(p)) %></b> <i>= <%= pmb.biayaPendaftaran %> + <%= pmb.sppMinPersen %>% SPP</i></div>
                     </div>
                 </div>
                 <% }); %>
@@ -510,7 +519,7 @@
                         <h3><%= p.nama %></h3>
                         <span class="gelar">Gelar: <%= p.gelar %></span>
                         <div class="spp"><small>Biaya SPP</small><b><%= rp(p.spp) %></b> <i>/ semester</i></div>
-                        <div class="spp-min"><small>Bayar di awal (min.)</small><b><%= rp(200000 + minSpp(p)) %></b> <i>= Rp200.000 + <%= pmb.sppMinPersen %>% SPP</i></div>
+                        <div class="spp-min"><small>Bayar di awal (min.)</small><b><%= rp(bayarAwal(p)) %></b> <i>= <%= pmb.biayaPendaftaran %> + <%= pmb.sppMinPersen %>% SPP</i></div>
                     </div>
                 </div>
                 <% }); %>

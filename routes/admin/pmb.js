@@ -9,6 +9,8 @@ const { verifyToken, isAdmin } = require('../../middleware/auth');
 const { db } = require('../../config/firebaseAdmin');
 const XLSX = require('xlsx');
 const { invalidateAdminPending } = require('../../helpers/adminBadgeHelper');
+const multer = require('multer');
+const pmbSettings = require('../../helpers/pmbSettingsHelper');
 
 router.use(verifyToken);
 router.use(isAdmin);
@@ -159,6 +161,70 @@ router.get('/export', async (req, res) => {
   } catch (error) {
     console.error('Error export PMB:', error);
     res.status(500).send('Gagal mengekspor data');
+  }
+});
+
+// ============================================================================
+// PENGATURAN PMB: periode, biaya, SPP per prodi, dan flyer
+// Teks/angka -> Firestore (pengaturan/pmb). Flyer -> Google Drive (privat),
+// ditayangkan ke publik lewat /pmb/flyer.
+// ============================================================================
+const uploadFlyer = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) =>
+    /^image\/(jpeg|png|webp)$/.test(file.mimetype) ? cb(null, true) : cb(new Error('Flyer harus berupa gambar JPG, PNG, atau WEBP.'))
+}).single('flyer');
+
+const terimaFlyer = (req, res, next) => uploadFlyer(req, res, (err) => {
+  if (!err) return next();
+  req.uploadError = err.code === 'LIMIT_FILE_SIZE' ? 'Ukuran flyer maksimal 5 MB.' : err.message;
+  next();
+});
+
+async function tampilPengaturan(req, res, { err = '', ok = '', form = null, status = 200 } = {}) {
+  const cfg = await pmbSettings.getPmbSettings();
+  res.status(status).render('admin/pmb_pengaturan', { title: 'Pengaturan PMB', user: req.user, cfg, err, ok, form });
+}
+
+router.get('/pengaturan', async (req, res) => {
+  try {
+    const ok = req.query.ok === '1' ? 'Pengaturan PMB berhasil disimpan.' : '';
+    const err = String(req.query.err || '').slice(0, 300);
+    await tampilPengaturan(req, res, { ok, err });
+  } catch (error) {
+    console.error('Error buka pengaturan PMB:', error);
+    res.status(500).render('error', { title: 'Error', message: 'Gagal memuat pengaturan PMB' });
+  }
+});
+
+router.post('/pengaturan', terimaFlyer, async (req, res) => {
+  const oleh = req.user.nama || req.user.email || 'Admin';
+  try {
+    if (req.uploadError) return await tampilPengaturan(req, res, { err: req.uploadError, form: req.body, status: 400 });
+
+    const v = pmbSettings.validasiInput(req.body || {});
+    if (v.error) return await tampilPengaturan(req, res, { err: v.error, form: req.body, status: 400 });
+
+    // Siapkan flyer dulu (validasi gambar) supaya tidak menyimpan setengah-setengah bila berkasnya rusak
+    let flyerBaru = null;
+    if (req.file) {
+      try { flyerBaru = await pmbSettings.simpanFlyer(req.file.buffer); }
+      catch (e) {
+        console.error('Gagal simpan flyer PMB:', e);
+        const pesan = /Input buffer|unsupported image|corrupt/i.test(e.message) ? 'Berkas bukan gambar yang valid.' : 'Flyer gagal diunggah ke Google Drive. Coba lagi.';
+        return await tampilPengaturan(req, res, { err: pesan, form: req.body, status: 400 });
+      }
+    }
+
+    await pmbSettings.simpanPengaturan(v.data, oleh);
+    if (flyerBaru) await pmbSettings.pasangFlyer(flyerBaru, oleh);
+    else if (req.body.hapusFlyer === '1') await pmbSettings.copotFlyer(oleh);
+
+    res.redirect('/admin/pmb/pengaturan?ok=1');
+  } catch (error) {
+    console.error('Error simpan pengaturan PMB:', error);
+    res.status(500).render('error', { title: 'Error', message: 'Gagal menyimpan pengaturan PMB' });
   }
 });
 

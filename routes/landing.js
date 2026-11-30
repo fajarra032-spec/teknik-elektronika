@@ -14,6 +14,7 @@ const { getAllMahasiswa, publicPageCache, berandaBerat } = require('../helpers/c
 const { getAlatPublik } = require('../helpers/alatPublikHelper');
 const { notifikasiAdmin } = require('../helpers/peminjamanAlatHelper');
 const { invalidateAdminPending } = require('../helpers/adminBadgeHelper');
+const { getPmbSettings, ambilFlyer, rupiah: rupiahPmb } = require('../helpers/pmbSettingsHelper');
 const { getTranskripMahasiswa } = require('../helpers/nilaiHelper');
 const { hariIniWITA, periodeSudahBerakhir, pilihPeriodeDefault, rentangLogbookPeriode, terapkanRentang, statistikLogbookPeriode } = require('../helpers/periodeMagangHelper');
 
@@ -363,10 +364,15 @@ router.get('/', async (req, res) => {
     if (_gagal) publicPageCache.delete('beranda');
 
     // ============ RENDER VIEW ============
+    // Label periode PMB untuk banner beranda (diatur admin di /admin/pmb/pengaturan)
+    let pmbLabel = '';
+    try { const c = await getPmbSettings(); pmbLabel = `${c.gelombang} ${c.tahunAkademik}`; } catch (_) { /* pakai teks bawaan view */ }
+
     res.render('landing/index', {
       title: 'Teknik Elektronika - Politeknik Dewantara',
       user: req.user || null,
       ...isiBeranda,
+      pmbLabel,
       formatDate
     });
   } catch (error) {
@@ -949,16 +955,41 @@ const fileFilter = (req, file, cb) => {
 };
 const upload = multer({ storage, limits: { fileSize: 2 * 1024 * 1024 }, fileFilter });
 
-router.get('/pmb', (req, res) => {
+router.get('/pmb', async (req, res) => {
   const base = 'https://elektronika.polidewa.ac.id';
+  // Periode, biaya, SPP, dan flyer diatur admin (Firestore pengaturan/pmb)
+  const cfg = await getPmbSettings();
+  const jumlahD3 = cfg.prodi.filter(p => p.jenjang === 'd3').length;
+  const jumlahD4 = cfg.prodi.filter(p => p.jenjang === 'd4').length;
+  const sppTermurah = Math.min(...cfg.prodi.map(p => p.spp));
+  const periode = `${cfg.gelombang} ${cfg.tahunAkademik}`;
   res.render('landing/pmb', {
-    title: 'PMB Politeknik Dewantara 2027/2028 Gelombang II',
-    description: 'Pendaftaran mahasiswa baru Politeknik Dewantara Palopo Gelombang II TA 2027/2028. 3 prodi D3 dan 4 prodi Sarjana Terapan, SPP mulai Rp1.200.000, biaya pendaftaran Rp200.000 + minimal 50% SPP, tersedia beasiswa. Daftar online sekarang.',
-    keywords: 'PMB Politeknik Dewantara, pendaftaran mahasiswa baru Palopo, Politeknik Dewantara 2027/2028, kuliah D3 Palopo, D3 Teknik Elektronika, Teknik Sipil, Mesin Otomotif, beasiswa kuliah Palopo, Sarjana Terapan',
-    ogImage: base + '/images/pmb-gelombang2-2027-2028.jpg',
-    ogImageAlt: 'Flyer Penerimaan Mahasiswa Baru Gelombang II 2027/2028 Politeknik Dewantara',
+    title: `PMB Politeknik Dewantara ${cfg.tahunAkademik} ${cfg.gelombang}`,
+    description: `Pendaftaran mahasiswa baru Politeknik Dewantara Palopo ${cfg.gelombang} TA ${cfg.tahunAkademik}. ${jumlahD3} prodi D3 dan ${jumlahD4} prodi Sarjana Terapan, SPP mulai ${rupiahPmb(sppTermurah)}, biaya pendaftaran ${rupiahPmb(cfg.biayaPendaftaran)} + minimal ${cfg.sppMinPersen}% SPP, tersedia beasiswa. Daftar online sekarang.`,
+    keywords: `PMB Politeknik Dewantara, pendaftaran mahasiswa baru Palopo, Politeknik Dewantara ${cfg.tahunAkademik}, kuliah D3 Palopo, D3 Teknik Elektronika, Teknik Sipil, Mesin Otomotif, beasiswa kuliah Palopo, Sarjana Terapan`,
+    ogImage: cfg.flyerUrl ? base + cfg.flyerUrl : undefined,
+    ogImageAlt: `Flyer Penerimaan Mahasiswa Baru ${periode} Politeknik Dewantara`,
+    pmbCfg: cfg,
     user: req.user || null
   });
+});
+
+// Flyer PMB: berkasnya ada di Google Drive (privat, tidak dibagikan publik).
+// Server membacanya dengan kredensial sendiri lalu menayangkannya ke pengunjung.
+router.get('/pmb/flyer', async (req, res) => {
+  try {
+    const cfg = await getPmbSettings();
+    if (!cfg.flyerFileId) return res.status(404).end();
+    const etag = `"${cfg.flyerFileId}"`;
+    res.set({ ETag: etag, 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' });
+    if (req.headers['if-none-match'] === etag) return res.status(304).end();
+    const buf = await ambilFlyer(cfg.flyerFileId);
+    res.set({ 'Content-Type': 'image/jpeg', 'Content-Length': buf.length });
+    res.send(buf);
+  } catch (error) {
+    console.error('Error tayang flyer PMB:', error.message);
+    if (!res.headersSent) res.status(502).end();
+  }
 });
 
 router.post('/pmb/submit', upload.single('bukti_pembayaran'), async (req, res) => {

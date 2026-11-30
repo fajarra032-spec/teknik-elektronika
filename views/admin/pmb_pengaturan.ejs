@@ -1,0 +1,174 @@
+<%- include('../partials/header') %>
+<link rel="stylesheet" href="/css/lab-ui.css?v=2">
+<%
+  // Nilai form: pakai isian terakhir bila validasi gagal, selain itu nilai tersimpan
+  const f = form || {};
+  const val = (k, def) => (f[k] !== undefined ? f[k] : def);
+  const angka = (n) => String(n == null ? '' : n);
+  const d3 = cfg.prodi.filter(p => p.jenjang === 'd3');
+  const d4 = cfg.prodi.filter(p => p.jenjang === 'd4');
+  const tglUbah = cfg.updatedAt ? new Date(cfg.updatedAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+%>
+<style>
+  .pg-card { background:#fff; border:1px solid #e2e8f0; border-radius:1rem; padding:1.25rem 1.4rem; margin-bottom:1.25rem; box-shadow:0 1px 3px rgba(15,23,42,.04); }
+  .pg-card h5 { font-weight:700; margin-bottom:.2rem; }
+  .pg-card .hint { color:#64748b; font-size:.85rem; margin-bottom:1rem; }
+  .pg-label { font-weight:600; font-size:.85rem; color:#475569; margin-bottom:.3rem; }
+  .prodi-row { display:grid; grid-template-columns: 1fr 190px 190px; gap:.75rem; align-items:center; padding:.6rem 0; border-top:1px dashed #e2e8f0; }
+  .prodi-row:first-of-type { border-top:0; }
+  .prodi-row .nm small { display:block; color:#64748b; }
+  .prodi-row .awal { font-weight:700; color:#0f766e; }
+  .prodi-row .awal small { display:block; font-weight:400; color:#64748b; font-size:.72rem; }
+  .jenjang { font-weight:700; color:#0b5ed7; margin:.8rem 0 .2rem; font-size:.9rem; }
+  .flyer-box { display:flex; gap:1.25rem; flex-wrap:wrap; align-items:flex-start; }
+  .flyer-prev { width:200px; border-radius:.8rem; border:1px solid #e2e8f0; background:#f1f5f9; overflow:hidden; min-height:120px; display:grid; place-items:center; color:#94a3b8; font-size:.85rem; text-align:center; }
+  .flyer-prev img { width:100%; height:auto; display:block; }
+  .flyer-side { flex:1 1 280px; }
+  .sticky-save { position:sticky; bottom:0; background:rgba(241,245,249,.95); backdrop-filter:blur(6px); padding:.9rem 0; border-top:1px solid #e2e8f0; z-index:20; }
+  @media (max-width: 767.98px) {
+    .prodi-row { grid-template-columns: 1fr; gap:.4rem; }
+    .flyer-prev { width:100%; max-width:260px; }
+  }
+</style>
+
+<div class="container-fluid mt-4 mb-5" style="max-width: 980px;">
+  <div class="lab-hero">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+      <div>
+        <h2>Pengaturan PMB</h2>
+        <p class="lab-sub">Ubah periode, biaya, besaran SPP, dan flyer yang tampil di halaman pendaftaran.</p>
+      </div>
+      <div class="lab-actions">
+        <a href="/admin/pmb" class="btn btn-outline-light btn-sm rounded-pill px-3"><i class="bi bi-arrow-left me-1"></i> Pendaftar</a>
+        <a href="/pmb" target="_blank" rel="noopener" class="btn btn-light btn-sm rounded-pill px-3"><i class="bi bi-box-arrow-up-right me-1"></i> Lihat halaman PMB</a>
+      </div>
+    </div>
+  </div>
+
+  <% if (ok) { %><div class="alert alert-success mt-3"><i class="bi bi-check-circle-fill me-1"></i> <%= ok %> <small class="text-muted">(halaman publik memuat perubahan dalam ±1 menit)</small></div><% } %>
+  <% if (err) { %><div class="alert alert-danger mt-3"><i class="bi bi-exclamation-triangle-fill me-1"></i> <%= err %></div><% } %>
+
+  <form method="POST" action="/admin/pmb/pengaturan" enctype="multipart/form-data" id="formPengaturan" class="mt-3">
+
+    <div class="pg-card">
+      <h5>Periode pendaftaran</h5>
+      <p class="hint">Tampil di judul halaman, hero, FAQ, dan data SEO.</p>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="pg-label" for="gelombang">Gelombang</label>
+          <input type="text" class="form-control" id="gelombang" name="gelombang" list="listGelombang" maxlength="40" required value="<%= val('gelombang', cfg.gelombang) %>">
+          <datalist id="listGelombang"><option value="Gelombang I"><option value="Gelombang II"><option value="Gelombang III"></datalist>
+        </div>
+        <div class="col-md-6">
+          <label class="pg-label" for="tahunAkademik">Tahun akademik</label>
+          <input type="text" class="form-control" id="tahunAkademik" name="tahunAkademik" placeholder="2027/2028" pattern="\d{4}/\d{4}" maxlength="9" required value="<%= val('tahunAkademik', cfg.tahunAkademik) %>">
+        </div>
+      </div>
+    </div>
+
+    <div class="pg-card">
+      <h5>Biaya pendaftaran</h5>
+      <p class="hint">Pembayaran awal calon mahasiswa = biaya pendaftaran + persentase minimal dari SPP prodi yang dipilih.</p>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="pg-label" for="biayaPendaftaran">Biaya pendaftaran (Rp)</label>
+          <input type="text" inputmode="numeric" class="form-control rp" id="biayaPendaftaran" name="biayaPendaftaran" required value="<%= val('biayaPendaftaran', angka(cfg.biayaPendaftaran)) %>">
+        </div>
+        <div class="col-md-6">
+          <label class="pg-label" for="sppMinPersen">Minimal bayar SPP di awal (%)</label>
+          <input type="number" class="form-control" id="sppMinPersen" name="sppMinPersen" min="0" max="100" step="1" required value="<%= val('sppMinPersen', cfg.sppMinPersen) %>">
+        </div>
+      </div>
+    </div>
+
+    <div class="pg-card">
+      <h5>SPP per program studi (per semester)</h5>
+      <p class="hint">Kolom kanan dihitung otomatis: biaya pendaftaran + persentase minimal SPP.</p>
+      <% [['Diploma Tiga (A.Md.T)', d3], ['Sarjana Terapan', d4]].forEach(function(g){ %>
+        <div class="jenjang"><i class="bi bi-diagram-3-fill me-1"></i> <%= g[0] %></div>
+        <% g[1].forEach(function(p){ %>
+          <div class="prodi-row">
+            <div class="nm"><b><%= p.nama %></b><small>Gelar: <%= p.gelar %></small></div>
+            <div>
+              <label class="pg-label d-md-none" for="spp_<%= p.kode %>">SPP (Rp)</label>
+              <input type="text" inputmode="numeric" class="form-control rp spp-in" id="spp_<%= p.kode %>" name="spp_<%= p.kode %>" required value="<%= val('spp_' + p.kode, angka(p.spp)) %>" aria-label="SPP <%= p.nama %>">
+            </div>
+            <div class="awal"><span class="awal-val">-</span><small>bayar di awal (minimal)</small></div>
+          </div>
+        <% }) %>
+      <% }) %>
+    </div>
+
+    <div class="pg-card">
+      <h5>Flyer PMB</h5>
+      <p class="hint">Disimpan di Google Drive (folder &ldquo;Flyer PMB&rdquo;, <b>tidak dibagikan publik</b> dan tidak ada di folder public). Halaman PMB menayangkannya lewat server. JPG/PNG/WEBP, maks. 5 MB; otomatis dikompres.</p>
+      <div class="flyer-box">
+        <div>
+          <div class="pg-label">Flyer saat ini</div>
+          <div class="flyer-prev" id="prevSekarang">
+            <% if (cfg.flyerUrl) { %><img src="<%= cfg.flyerUrl %>" alt="Flyer PMB saat ini" width="<%= cfg.flyerW %>" height="<%= cfg.flyerH %>"><% } else { %>Belum ada flyer<% } %>
+          </div>
+        </div>
+        <div class="flyer-side">
+          <label class="pg-label" for="flyer">Ganti flyer</label>
+          <input type="file" class="form-control" id="flyer" name="flyer" accept="image/jpeg,image/png,image/webp">
+          <div class="text-danger small mt-1 d-none" id="flyerErr"></div>
+          <div class="flyer-prev mt-3 d-none" id="prevBaru"></div>
+          <% if (cfg.flyerUrl) { %>
+            <div class="form-check mt-3">
+              <input class="form-check-input" type="checkbox" value="1" id="hapusFlyer" name="hapusFlyer">
+              <label class="form-check-label" for="hapusFlyer">Hapus flyer (halaman PMB tampil tanpa flyer)</label>
+            </div>
+          <% } %>
+          <% if (tglUbah) { %><div class="text-muted small mt-3">Terakhir diubah <%= tglUbah %><%= cfg.updatedBy ? ' oleh ' + cfg.updatedBy : '' %></div><% } %>
+        </div>
+      </div>
+    </div>
+
+    <div class="sticky-save d-flex gap-2 flex-wrap">
+      <button type="submit" class="btn btn-primary rounded-pill px-4" id="btnSimpan"><i class="bi bi-save me-1"></i> Simpan pengaturan</button>
+      <a href="/admin/pmb" class="btn btn-outline-secondary rounded-pill px-4">Batal</a>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var fmt = function (n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); };
+  var num = function (el) { return parseInt(String(el.value).replace(/\D/g, ''), 10) || 0; };
+
+  // Input rupiah: tampil dengan pemisah ribuan, server menerima angka saja
+  document.querySelectorAll('.rp').forEach(function (el) {
+    var fm = function () { var n = num(el); el.value = n ? n.toLocaleString('id-ID') : ''; };
+    el.addEventListener('input', function () { fm(); hitung(); });
+    fm();
+  });
+
+  function hitung() {
+    var biaya = num(document.getElementById('biayaPendaftaran'));
+    var persen = Math.min(100, parseInt(document.getElementById('sppMinPersen').value, 10) || 0);
+    document.querySelectorAll('.prodi-row').forEach(function (row) {
+      var spp = num(row.querySelector('.spp-in'));
+      row.querySelector('.awal-val').textContent = fmt(biaya + Math.round(spp * persen / 100));
+    });
+  }
+  document.getElementById('sppMinPersen').addEventListener('input', hitung);
+  hitung();
+
+  // Pratinjau flyer baru + cek ukuran
+  var inp = document.getElementById('flyer'), err = document.getElementById('flyerErr'), prev = document.getElementById('prevBaru');
+  inp.addEventListener('change', function () {
+    err.classList.add('d-none'); prev.classList.add('d-none'); prev.innerHTML = '';
+    var f = inp.files[0]; if (!f) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { err.textContent = 'Hanya JPG, PNG, atau WEBP.'; err.classList.remove('d-none'); inp.value = ''; return; }
+    if (f.size > 5 * 1024 * 1024) { err.textContent = 'Ukuran berkas maksimal 5 MB.'; err.classList.remove('d-none'); inp.value = ''; return; }
+    var img = new Image(); img.alt = 'Pratinjau flyer baru'; img.src = URL.createObjectURL(f);
+    prev.appendChild(img); prev.classList.remove('d-none');
+  });
+
+  document.getElementById('formPengaturan').addEventListener('submit', function () {
+    var b = document.getElementById('btnSimpan'); b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Menyimpan...';
+  });
+})();
+</script>
+<%- include('../partials/footer') %>
