@@ -105,6 +105,11 @@
         --pmb-muted: #64748b;
     }
 
+    /* Header landing membungkus isi dalam .content-wrapper (maks 1200px + padding) -> hero jadi
+       tidak full-lebar. Untuk halaman PMB, wrapper dibuat selebar layar; isi tetap rapi lewat .container. */
+    .content-wrapper:has(> .pmb-page), .content-wrapper.pmb-wide { max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
+    html, body { overflow-x: clip; }
+
     .pmb-page { background: #f1f5f9; padding-bottom: 4rem; }
 
     /* ===== HERO ===== */
@@ -390,9 +395,39 @@
         .wa-float { animation: none; }
         .hero-flyer, .prodi-card, .btn-hero { transition: none; }
     }
+
+    /* ===== ADAPTIF TABLET & HP ===== */
+    @media (max-width: 991.98px) {
+        .pmb-hero .container, .pmb-page .container { padding-left: 1.25rem; padding-right: 1.25rem; }
+        .pmb-hero .row > [class*="col-"] { text-align: center; }
+        .pmb-hero .d-flex { justify-content: center; }
+        .stat-strip { margin-top: -4rem; }
+    }
+    @media (max-width: 575.98px) {
+        .pmb-hero { padding: 2.75rem 0 7.5rem; }
+        .pmb-hero .container, .pmb-page .container { padding-left: 1rem; padding-right: 1rem; }
+        .pmb-eyebrow { font-size: .78rem; padding: .35rem .85rem; }
+        .pmb-hero h1 { font-size: clamp(1.8rem, 9vw, 2.3rem); margin: .85rem 0 .6rem; }
+        .pmb-gel { display: block; font-size: .95rem; padding: .55rem .9rem; }
+        .pmb-hero p.sub { font-size: .95rem; margin: 1rem auto 1.25rem; }
+        .pmb-hero .d-flex { flex-direction: column; align-items: stretch; }
+        .btn-hero { width: 100%; text-align: center; padding: .85rem 1.2rem; }
+        .hero-flyer { max-width: 230px; margin-top: 1.5rem; }
+        .stat-strip { margin-top: -5rem; }
+        .stat-card { padding: .9rem 1rem; }
+        .pmb-section { padding-top: 2.5rem; }
+        .pmb-page { padding-bottom: 6rem; }
+        .form-shell .form-control, .form-shell .form-select { font-size: 16px; } /* cegah auto-zoom iOS */
+        .wa-float { right: 12px; bottom: 12px; width: 50px; height: 50px; font-size: 1.5rem; }
+    }
+    @media (max-width: 360px) {
+        .pmb-hero h1 { font-size: 1.7rem; }
+        .big-price { font-size: 1.6rem; }
+    }
 </style>
 
 <div class="pmb-page">
+<script>(function(){var w=document.querySelector(".content-wrapper");if(w)w.classList.add("pmb-wide");})();</script>
 
     <!-- ===== HERO ===== -->
     <section class="pmb-hero">
