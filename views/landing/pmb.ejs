@@ -15,8 +15,8 @@
     flyerW: cfg.flyerW,
     flyerH: cfg.flyerH,
     kontak: {
-      nama: 'Fajar Ramadhan, S.Pd., M.T',
-      jabatan: 'Ketua Program Studi Teknik Elektronika',
+      nama: 'Panitia PMB',
+      jabatan: 'Politeknik Dewantara',
       tampil: '0852-4245-9746',
       wa: '6285242459746',
       tel: '+6285242459746'
@@ -47,9 +47,9 @@
     { q: 'Apakah tersedia beasiswa di Politeknik Dewantara?',
       a: 'Ya, tersedia beasiswa bagi calon mahasiswa yang kurang mampu dan berprestasi. Pilih jalur Beasiswa pada formulir pendaftaran online, lalu bergabung ke grup WhatsApp sesuai jenis beasiswa (KIP Kuliah, Tahfidz, Kredit Mahasiswa, atau Prestasi).' },
     { q: 'Bagaimana cara mendaftar kuliah di Politeknik Dewantara?',
-      a: 'Pilih program studi, transfer biaya pendaftaran ' + pmb.biayaPendaftaranLengkap + ' ke rekening resmi Politeknik Dewantara, isi formulir pendaftaran online dan unggah bukti transfer, lalu konfirmasi melalui WhatsApp ke ' + pmb.kontak.tampil + ' (' + pmb.kontak.nama + ').' },
+      a: 'Pilih program studi, transfer biaya pendaftaran ' + pmb.biayaPendaftaranLengkap + ' ke rekening resmi Politeknik Dewantara, isi formulir pendaftaran online dan unggah bukti transfer, lalu konfirmasi melalui WhatsApp ke ' + pmb.kontak.tampil + '.' },
     { q: 'Di mana lokasi Politeknik Dewantara dan siapa yang bisa dihubungi?',
-      a: 'Politeknik Dewantara berada di Palopo, Sulawesi Selatan. Informasi PMB dapat ditanyakan ke ' + pmb.kontak.nama + ', ' + pmb.kontak.jabatan + ', WhatsApp ' + pmb.kontak.tampil + ', atau Instagram @pmbpoliteknikdewantara.' }
+      a: 'Politeknik Dewantara berada di Palopo, Sulawesi Selatan. Informasi PMB dapat ditanyakan ke panitia PMB melalui WhatsApp ' + pmb.kontak.tampil + ' atau Instagram @pmbpoliteknikdewantara.' }
   ];
   const BASE = 'https://elektronika.polidewa.ac.id';
   const jsonLd = [
@@ -141,14 +141,6 @@
         pointer-events: none;
     }
     .pmb-hero .container { position: relative; z-index: 2; }
-    .pmb-eyebrow {
-        display: inline-flex; align-items: center; gap: .5rem;
-        background: rgba(255,255,255,.12);
-        border: 1px solid rgba(255,255,255,.25);
-        backdrop-filter: blur(8px);
-        padding: .4rem 1rem; border-radius: 999px;
-        font-size: .85rem; font-weight: 600; letter-spacing: .04em;
-    }
     .pmb-hero h1 {
         font-weight: 800;
         font-size: clamp(2rem, 6.5vw, 3.6rem);
@@ -413,7 +405,6 @@
     @media (max-width: 575.98px) {
         .pmb-hero { padding: 2.75rem 0 7.5rem; }
         .pmb-hero .container, .pmb-page .container { padding-left: 1rem; padding-right: 1rem; }
-        .pmb-eyebrow { font-size: .78rem; padding: .35rem .85rem; }
         .pmb-hero h1 { font-size: clamp(1.8rem, 9vw, 2.3rem); margin: .85rem 0 .6rem; }
         .pmb-gel { display: block; font-size: .95rem; padding: .55rem .9rem; }
         .pmb-hero p.sub { font-size: .95rem; margin: 1rem auto 1.25rem; }
@@ -441,7 +432,6 @@
         <div class="container">
             <div class="row align-items-center g-4">
                 <div class="<%= pmb.flyerUrl ? 'col-lg-7' : 'col-lg-10' %>">
-                    <span class="pmb-eyebrow"><i class="bi bi-mortarboard-fill"></i> Politeknik Dewantara · Palopo</span>
                     <h1>Penerimaan <span>Mahasiswa Baru</span></h1>
                     <div class="pmb-gel"><%= pmb.gelombang %> · Tahun Akademik <%= pmb.tahunAkademik %></div>
                     <p class="sub">Pilih <%= pmb.d3.length %> program Diploma Tiga atau <%= pmb.d4.length %> program Sarjana Terapan. Tersedia beasiswa bagi yang kurang mampu dan berprestasi.</p>
@@ -499,7 +489,7 @@
                 <% pmb.d3.forEach(function(p){ %>
                 <div class="col-sm-6 col-lg-4">
                     <div class="prodi-card <%= p.nama === 'Teknik Elektronika' ? 'highlight' : '' %>">
-                        <% if (p.nama === 'Teknik Elektronika') { %><span class="ribbon">Kaprodi: Fajar</span><% } %>
+                        
                         <div class="p-ico"><i class="bi <%= p.icon %>"></i></div>
                         <h3><%= p.nama %></h3>
                         <span class="gelar">Gelar: A.Md.T</span>
@@ -563,10 +553,6 @@
                             <button type="button" class="btn-copy" data-copy="2188-01-000423-30-9"><i class="bi bi-clipboard"></i> Salin</button>
                         </div>
                         <div class="rek-item">
-                            <div><div class="bank">Bank Mandiri</div><div class="no">170-00-1777177-9</div></div>
-                            <button type="button" class="btn-copy" data-copy="170-00-1777177-9"><i class="bi bi-clipboard"></i> Salin</button>
-                        </div>
-                        <div class="rek-item">
                             <div><div class="bank">Bank Muamalat</div><div class="no">802-002-4946</div></div>
                             <button type="button" class="btn-copy" data-copy="802-002-4946"><i class="bi bi-clipboard"></i> Salin</button>
                         </div>
@@ -577,7 +563,7 @@
                     <div class="info-card">
                         <div class="i-ico"><i class="bi bi-shield-check"></i></div>
                         <h4>Setelah Transfer</h4>
-                        <p>Simpan bukti transfer, unggah pada formulir, lalu konfirmasi melalui WhatsApp ke <strong><%= pmb.kontak.tampil %></strong> (<%= pmb.kontak.nama.split(',')[0] %>).</p>
+                        <p>Simpan bukti transfer, unggah pada formulir, lalu konfirmasi melalui WhatsApp ke <strong><%= pmb.kontak.tampil %></strong>.</p>
                     </div>
                 </div>
             </div>
@@ -606,7 +592,7 @@
             <div class="contact-card">
                 <div class="c-main">
                     <div class="d-flex align-items-center gap-3 flex-wrap">
-                        <div class="contact-avatar" aria-hidden="true">FR</div>
+                       <div class="contact-avatar" aria-hidden="true"><i class="bi bi-headset"></i></div>
                         <div class="flex-grow-1">
                             <h4><%= pmb.kontak.nama %></h4>
                             <div class="role"><%= pmb.kontak.jabatan %></div>
@@ -614,7 +600,7 @@
                         </div>
                         <div class="d-flex flex-wrap gap-2">
                             <a class="btn-wa" target="_blank" rel="noopener"
-                               href="https://wa.me/<%= pmb.kontak.wa %>?text=<%= encodeURIComponent('Assalamu\'alaikum Pak Fajar, saya ingin bertanya tentang PMB Politeknik Dewantara ' + pmb.gelombang + ' TA ' + pmb.tahunAkademik + '.') %>">
+                               href="https://wa.me/<%= pmb.kontak.wa %>?text=<%= encodeURIComponent('Assalamu\'alaikum, saya ingin bertanya tentang PMB Politeknik Dewantara ' + pmb.gelombang + ' TA ' + pmb.tahunAkademik + '.') %>">
                                 <i class="bi bi-whatsapp"></i> Chat WhatsApp
                             </a>
                             <a class="btn-call" href="tel:<%= pmb.kontak.tel %>"><i class="bi bi-telephone"></i> Telepon</a>
