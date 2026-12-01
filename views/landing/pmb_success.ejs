@@ -90,7 +90,21 @@
                     <li><i class="bi bi-whatsapp me-2 text-primary"></i> <strong>WA:</strong> <%= wa %></li>
                     <li><i class="bi bi-book me-2 text-primary"></i> <strong>Program Studi:</strong> <%= jurusan %></li>
                     <li><i class="bi bi-star me-2 text-primary"></i> <strong>Jalur:</strong> <%= jalur %></li>
+                    <% if (typeof jenis_beasiswa !== 'undefined' && jenis_beasiswa) { %>
+                    <li><i class="bi bi-award me-2 text-primary"></i> <strong>Jenis Beasiswa:</strong> <%= jenis_beasiswa %></li>
+                    <% } %>
                 </ul>
+
+                <% if (typeof grupBeasiswaLink !== 'undefined' && grupBeasiswaLink) { %>
+                <!-- GRUP WHATSAPP BEASISWA -->
+                <div class="alert alert-success mt-3 text-center">
+                    <div class="fw-bold mb-1"><i class="bi bi-whatsapp me-1"></i> Langkah berikutnya: gabung grup WhatsApp Beasiswa</div>
+                    <p class="mb-3 small">Anda mendaftar jalur Beasiswa <strong><%= jenis_beasiswa %></strong>. Silakan bergabung ke grup resmi beasiswa tersebut untuk mendapatkan informasi dan arahan selanjutnya.</p>
+                    <a href="<%= grupBeasiswaLink %>" target="_blank" rel="noopener" class="btn btn-success rounded-pill px-4">
+                        <i class="bi bi-box-arrow-up-right me-1"></i> Gabung Grup Beasiswa <%= jenis_beasiswa %>
+                    </a>
+                </div>
+                <% } %>
 
                 <!-- ALERT INFO -->
                 <div class="alert alert-info mt-3">

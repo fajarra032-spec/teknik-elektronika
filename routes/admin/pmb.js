@@ -142,16 +142,16 @@ router.get('/export', async (req, res) => {
     const snapshot = await db.collection(KOLEKSI).orderBy('createdAt', 'desc').get();
     const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     const label = { pending: 'Pending', verified: 'Terverifikasi', rejected: 'Ditolak' };
-    const wsData = [['Nama', 'Jenis Kelamin', 'NIS', 'Asal Sekolah', 'Jurusan', 'WA', 'Jalur', 'Status', 'Tanggal Daftar']];
+    const wsData = [['Nama', 'Jenis Kelamin', 'NIS', 'Asal Sekolah', 'Jurusan', 'WA', 'Jalur', 'Jenis Beasiswa', 'Status', 'Tanggal Daftar']];
     data.forEach(p => {
       wsData.push([
         p.nama, p.jenis_kelamin || '', p.nis || '', p.asal_sekolah || '', p.jurusan,
-        p.wa || '', p.jalur, label[p.status] || p.status,
+        p.wa || '', p.jalur, p.jenis_beasiswa || '', label[p.status] || p.status,
         p.createdAt ? new Date(p.createdAt).toLocaleString('id-ID') : ''
       ]);
     });
     const ws = XLSX.utils.aoa_to_sheet(wsData);
-    ws['!cols'] = [{ wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 14 }, { wch: 20 }];
+    ws['!cols'] = [{ wch: 28 }, { wch: 14 }, { wch: 14 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 14 }, { wch: 20 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Pendaftar PMB');
     const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' });

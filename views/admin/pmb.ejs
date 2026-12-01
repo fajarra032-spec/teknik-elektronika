@@ -55,7 +55,7 @@
               <div class="small text-muted"><%= p.jenis_kelamin || '-' %> &middot; daftar <%= tgl(p.createdAt) %>, <%= jam(p.createdAt) %></div>
             </td>
             <td><div><%= p.asal_sekolah || '-' %></div><span class="lab-code">NIS <%= p.nis || '-' %></span></td>
-            <td><div class="fw-semibold small"><%= p.jurusan || '-' %></div><div class="small text-muted"><%= p.jalur || '-' %></div></td>
+            <td><div class="fw-semibold small"><%= p.jurusan || '-' %></div><div class="small text-muted"><%= p.jalur || '-' %><%= p.jenis_beasiswa ? ' · ' + p.jenis_beasiswa : '' %></div></td>
             <td class="small"><% if (link) { %><a href="<%= link %>" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> <%= p.wa %></a><% } else { %>-<% } %></td>
             <td><span class="pill <%= st[0] %>"><%= st[1] %></span></td>
             <td class="text-nowrap">
@@ -118,6 +118,7 @@
       row.appendChild(baris('NIS', p.nis)); row.appendChild(baris('Asal sekolah', p.asal_sekolah));
       row.appendChild(baris('No. WhatsApp', p.wa)); row.appendChild(baris('Jurusan', p.jurusan));
       row.appendChild(baris('Jalur', p.jalur));
+      if (p.jenis_beasiswa) row.appendChild(baris('Jenis beasiswa', p.jenis_beasiswa));
       var st = STATUS[p.status || 'pending'] || ['mute', String(p.status)];
       row.appendChild(baris('Status', el('span', st[1], 'pill ' + st[0])));
       row.appendChild(baris('Tanggal daftar', p.createdAt ? new Date(p.createdAt).toLocaleString('id-ID') : '-'));

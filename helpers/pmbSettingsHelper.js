@@ -28,6 +28,17 @@ const PRODI = [
   { kode: 'tambang',      jenjang: 'd4', nama: 'Teknologi Pertambangan (Metalurgi)',  gelar: 'S.Tr.T',    icon: 'bi-minecart-loaded',     spp: 1800000 }
 ];
 
+// Jenis beasiswa + tautan grup WhatsApp. Pendaftar jalur Beasiswa memilih salah satu,
+// lalu setelah mendaftar diarahkan bergabung ke grup yang sesuai.
+const BEASISWA = [
+  { nama: 'KIP Kuliah',       link: 'https://chat.whatsapp.com/BOi2ISglh2GHOwZpPSwgfy' },
+  { nama: 'Tahfidz',          link: 'https://chat.whatsapp.com/DVGBvmco6rlFUU25Bj8Om4' },
+  { nama: 'Kredit Mahasiswa', link: 'https://chat.whatsapp.com/I83I3L3ltEe7Cjvv55HnyR' },
+  { nama: 'Prestasi',         link: 'https://chat.whatsapp.com/GoU9KVxSaYM3PpGsTsCnN1' }
+];
+/** Cari beasiswa menurut nama persis (hasil pilihan dropdown); undefined bila tidak dikenal. */
+const cariBeasiswa = (nama) => BEASISWA.find(b => b.nama === String(nama || '').trim());
+
 const DEFAULTS = {
   gelombang: 'Gelombang II',
   tahunAkademik: '2027/2028',
@@ -76,6 +87,7 @@ async function getPmbSettings() {
     biayaPendaftaran: angka(d.biayaPendaftaran, DEFAULTS.biayaPendaftaran, BATAS_RUPIAH),
     sppMinPersen: angka(d.sppMinPersen, DEFAULTS.sppMinPersen, 100),
     prodi,
+    beasiswa: BEASISWA,
     flyerFileId,
     flyerVersion,
     flyerW: Number(d.flyerW) || DEFAULTS.flyerW,
@@ -186,7 +198,7 @@ async function ambilFlyer(fileId) {
 }
 
 module.exports = {
-  PRODI, DEFAULTS, rupiah,
+  PRODI, DEFAULTS, BEASISWA, cariBeasiswa, rupiah,
   getPmbSettings, validasiInput, simpanPengaturan,
   simpanFlyer, pasangFlyer, copotFlyer, ambilFlyer, bersihkanCache
 };

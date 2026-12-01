@@ -14,7 +14,7 @@ const { getAllMahasiswa, publicPageCache, berandaBerat } = require('../helpers/c
 const { getAlatPublik } = require('../helpers/alatPublikHelper');
 const { notifikasiAdmin } = require('../helpers/peminjamanAlatHelper');
 const { invalidateAdminPending } = require('../helpers/adminBadgeHelper');
-const { getPmbSettings, ambilFlyer, rupiah: rupiahPmb } = require('../helpers/pmbSettingsHelper');
+const { getPmbSettings, ambilFlyer, cariBeasiswa, rupiah: rupiahPmb } = require('../helpers/pmbSettingsHelper');
 const { getTranskripMahasiswa } = require('../helpers/nilaiHelper');
 const { hariIniWITA, periodeSudahBerakhir, pilihPeriodeDefault, rentangLogbookPeriode, terapkanRentang, statistikLogbookPeriode } = require('../helpers/periodeMagangHelper');
 
@@ -995,15 +995,22 @@ router.get('/pmb/flyer', async (req, res) => {
 router.post('/pmb/submit', upload.single('bukti_pembayaran'), async (req, res) => {
   try {
     const { nama, jenis_kelamin, nis, asal_sekolah, wa, jurusan, jalur } = req.body;
+    // Jenis beasiswa hanya berlaku untuk jalur Beasiswa; dicocokkan dengan daftar resmi di server
+    const beasiswa = jalur === 'Beasiswa' ? cariBeasiswa(req.body.jenis_beasiswa) : null;
     const buktiPembayaran = req.file ? `/uploads/pmb/${req.file.filename}` : null;
 
     if (!nama || !jenis_kelamin || !nis || !asal_sekolah || !wa || !jurusan || !jalur || !buktiPembayaran) {
       if (req.file) fs.unlinkSync(req.file.path);
       return res.status(400).send('Semua field wajib diisi, termasuk bukti pembayaran.');
     }
+    if (jalur === 'Beasiswa' && !beasiswa) {
+      if (req.file) fs.unlinkSync(req.file.path);
+      return res.status(400).send('Jenis beasiswa wajib dipilih untuk jalur Beasiswa.');
+    }
 
     await db.collection('pmb_pendaftaran').add({
       nama, jenis_kelamin, nis, asal_sekolah, wa, jurusan, jalur,
+      jenis_beasiswa: beasiswa ? beasiswa.nama : null,
       bukti_pembayaran: buktiPembayaran,
       status: 'pending',
       createdAt: new Date().toISOString(),
@@ -1015,7 +1022,7 @@ router.post('/pmb/submit', upload.single('bukti_pembayaran'), async (req, res) =
     invalidateAdminPending();
     await notifikasiAdmin(db, {
       type: 'pmb', title: 'Pendaftar PMB baru',
-      message: `${String(nama).slice(0, 80)} mendaftar (${String(jurusan).slice(0, 60)}, jalur ${String(jalur).slice(0, 40)})`,
+      message: `${String(nama).slice(0, 80)} mendaftar (${String(jurusan).slice(0, 60)}, jalur ${String(jalur).slice(0, 40)}${beasiswa ? ' - ' + beasiswa.nama : ''})`,
       link: '/admin/pmb'
     });
 
@@ -1024,7 +1031,9 @@ router.post('/pmb/submit', upload.single('bukti_pembayaran'), async (req, res) =
       robotsMeta: 'noindex, nofollow',
       canonicalUrl: 'https://elektronika.polidewa.ac.id/pmb',
       user: req.user || null,
-      nama, jenis_kelamin, nis, asal_sekolah, wa, jurusan, jalur
+      nama, jenis_kelamin, nis, asal_sekolah, wa, jurusan, jalur,
+      jenis_beasiswa: beasiswa ? beasiswa.nama : '',
+      grupBeasiswaLink: beasiswa ? beasiswa.link : ''
     });
   } catch (error) {
     console.error('Error submit PMB:', error);

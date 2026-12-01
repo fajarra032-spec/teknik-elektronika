@@ -46,7 +46,7 @@
     { q: 'Berapa biaya pendaftaran dan SPP di Politeknik Dewantara?',
       a: 'Biaya pendaftaran ' + pmb.biayaPendaftaran + ' ditambah pembayaran minimal ' + pmb.sppMinPersen + '% SPP, sehingga total yang dibayar di awal ' + teksAwal + '. SPP per semester: ' + teksSpp + '.' },
     { q: 'Apakah tersedia beasiswa di Politeknik Dewantara?',
-      a: 'Ya, tersedia beasiswa bagi calon mahasiswa yang kurang mampu dan berprestasi. Pilih jalur Beasiswa pada formulir pendaftaran online, lalu bergabung ke grup WhatsApp sesuai jenis beasiswa (KIP Kuliah, Tahfidz, Kredit Mahasiswa, atau Prestasi).' },
+      a: 'Ya, tersedia beasiswa bagi calon mahasiswa yang kurang mampu dan berprestasi. Pilih jalur Beasiswa pada formulir pendaftaran online, lalu pilih jenis beasiswa (KIP Kuliah, Tahfidz, Kredit Mahasiswa, atau Prestasi). Setelah mendaftar, Anda akan diarahkan bergabung ke grup WhatsApp sesuai beasiswa yang dipilih.' },
     { q: 'Bagaimana cara mendaftar kuliah di Politeknik Dewantara?',
       a: 'Pilih program studi, transfer biaya pendaftaran ' + pmb.biayaPendaftaranLengkap + ' ke rekening resmi Politeknik Dewantara, isi formulir pendaftaran online dan unggah bukti transfer, lalu konfirmasi melalui WhatsApp ke ' + pmb.kontak.tampil + '.' },
     { q: 'Di mana lokasi Politeknik Dewantara dan siapa yang bisa dihubungi?',
@@ -524,7 +524,7 @@
                 <div class="b-ico"><i class="bi bi-stars"></i></div>
                 <div class="b-txt">
                     <h3>Tersedia Beasiswa Bagi yang Kurang Mampu dan Berprestasi</h3>
-                    <p>Pilih jalur <strong>Beasiswa</strong> pada formulir pendaftaran, lalu bergabung ke grup WhatsApp sesuai jenis beasiswa.</p>
+                    <p>Pilih jalur <strong>Beasiswa</strong> dan jenis beasiswanya pada formulir pendaftaran, lalu bergabung ke grup WhatsApp beasiswa yang dipilih setelah mendaftar.</p>
                 </div>
                 <a href="#pendaftaran" class="btn btn-hero btn-hero-main">Daftar Jalur Beasiswa</a>
             </div>
@@ -712,15 +712,17 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="col-12" id="grupBeasiswa" style="display: none;">
+                        <div class="col-12" id="blokBeasiswa" style="display: none;">
                             <div class="p-3 bg-light rounded-3 border border-light-subtle">
-                                <label class="form-label fw-semibold text-secondary mb-2"><i class="bi bi-link-45deg"></i> Grup WhatsApp Beasiswa (khusus jalur beasiswa)</label>
-                                <div class="wa-link-group">
-                                    <a href="https://chat.whatsapp.com/BOi2ISglh2GHOwZpPSwgfy" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> KIP Kuliah</a>
-                                    <a href="https://chat.whatsapp.com/DVGBvmco6rlFUU25Bj8Om4" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Tahfidz</a>
-                                    <a href="https://chat.whatsapp.com/I83I3L3ltEe7Cjvv55HnyR" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Kredit Mahasiswa</a>
-                                    <a href="https://chat.whatsapp.com/GoU9KVxSaYM3PpGsTsCnN1" target="_blank" rel="noopener"><i class="bi bi-whatsapp"></i> Prestasi</a>
+                                <label class="form-label fw-semibold text-secondary" for="jenis_beasiswa">Jenis Beasiswa <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-award"></i></span>
+                                    <select name="jenis_beasiswa" id="jenis_beasiswa" class="form-select" disabled>
+                                        <option value="" selected disabled>Pilih jenis beasiswa</option>
+                                        <% cfg.beasiswa.forEach(function(b){ %><option value="<%= b.nama %>"><%= b.nama %></option><% }); %>
+                                    </select>
                                 </div>
+                                <div class="form-text mt-2"><i class="bi bi-whatsapp text-success"></i> Setelah mendaftar, Anda akan diarahkan untuk bergabung ke grup WhatsApp sesuai beasiswa yang dipilih.</div>
                             </div>
                         </div>
                         <div class="col-12">
@@ -757,11 +759,18 @@
 </a>
 
 <script>
-    // Toggle grup beasiswa
+    // Tampilkan pilihan jenis beasiswa hanya untuk jalur Beasiswa
     (function () {
         var jalur = document.getElementById('jalur');
-        var grup = document.getElementById('grupBeasiswa');
-        function toggle() { grup.style.display = jalur.value === 'Beasiswa' ? 'block' : 'none'; }
+        var blok = document.getElementById('blokBeasiswa');
+        var jenis = document.getElementById('jenis_beasiswa');
+        function toggle() {
+            var aktif = jalur.value === 'Beasiswa';
+            blok.style.display = aktif ? 'block' : 'none';
+            jenis.disabled = !aktif;      // tidak ikut terkirim bila jalur Reguler
+            jenis.required = aktif;       // wajib dipilih bila jalur Beasiswa
+            if (!aktif) jenis.selectedIndex = 0;
+        }
         jalur.addEventListener('change', toggle);
         toggle();
     })();
