@@ -79,14 +79,32 @@ app.set('views', path.join(__dirname, 'views'));
  * robots.txt - Memberi tahu crawler mana yang diizinkan
  */
 app.get('/robots.txt', (req, res) => {
-  const robots = `User-agent: *
+  const robots = `# robots.txt - elektronika.polidewa.ac.id
+User-agent: *
 Allow: /
+
+# Aset untuk render halaman: Google perlu CSS/JS/gambar agar menilai halaman
+# (termasuk tampilan HP) dengan benar. Flyer PMB dipakai untuk pratinjau & Google Images.
+Allow: /css/
+Allow: /js/
+Allow: /images/
+Allow: /pmb/flyer
+
+# Area privat / fungsional - tidak bernilai untuk pencarian, hemat crawl budget
 Disallow: /admin
 Disallow: /mahasiswa
 Disallow: /dosen
 Disallow: /auth
 Disallow: /webhook
+Disallow: /notifikasi
+Disallow: /pesan
+Disallow: /pratinjau
+Disallow: /cekmahasiswa
+Disallow: /cekdosen
+Disallow: /pengajuan
 Disallow: /pmb/submit
+
+# Variasi URL (pencarian & halaman ke-n) = duplikat; canonical sudah menunjuk halaman utama
 Disallow: /*?*search=
 Disallow: /*?*page=
 
@@ -175,6 +193,9 @@ async function buildSitemapXml() {
     { url: '/elk-library', changefreq: 'weekly', priority: 0.7 },
     { url: '/berita', changefreq: 'daily', priority: 0.8 },
     { url: '/lulusan', changefreq: 'weekly', priority: 0.6 },
+    { url: '/aktivitas', changefreq: 'weekly', priority: 0.6 },
+    { url: '/yudisium', changefreq: 'monthly', priority: 0.5 },
+    { url: '/kerjasama', changefreq: 'monthly', priority: 0.6 },
     { url: '/peralatan-lab', changefreq: 'weekly', priority: 0.6 },
     { url: '/validasi', changefreq: 'monthly', priority: 0.3 },
     // Catatan: halaman /auth/login dan /auth/register sengaja TIDAK
@@ -182,16 +203,33 @@ async function buildSitemapXml() {
     // pencarian dan sebaiknya tidak diindeks Google.
   ];
 
+  // Escape karakter khusus XML (mis. & pada URL gambar Drive)
+  const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  // Info /pmb dinamis: lastmod = terakhir admin mengubah pengaturan, + flyer untuk Google Images
+  let pmbInfo = null;
+  try { pmbInfo = await require('./helpers/pmbSettingsHelper').getPmbSettings(); } catch (_) { /* sitemap tetap jalan tanpa info PMB */ }
+
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
-  xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+  xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n';
 
   // URL Statis (tanpa <lastmod>: mengisi "hari ini" terus-menerus membuat
   // Google menganggap tanggal itu tidak dapat dipercaya)
   staticUrls.forEach(item => {
     xml += '  <url>\n';
     xml += `    <loc>${baseUrl}${item.url}</loc>\n`;
+    if (item.url === '/pmb' && pmbInfo) {
+      const lm = pmbInfo.updatedAt ? new Date(pmbInfo.updatedAt) : null;
+      if (lm && !isNaN(lm.getTime())) xml += `    <lastmod>${lm.toISOString().split('T')[0]}</lastmod>\n`;
+    }
     xml += `    <changefreq>${item.changefreq}</changefreq>\n`;
     xml += `    <priority>${item.priority}</priority>\n`;
+    if (item.url === '/pmb' && pmbInfo && pmbInfo.flyerUrl) {
+      xml += '    <image:image>\n';
+      xml += `      <image:loc>${esc(baseUrl + pmbInfo.flyerUrl)}</image:loc>\n`;
+      xml += `      <image:title>${esc('Flyer PMB Politeknik Dewantara ' + pmbInfo.gelombang + ' ' + pmbInfo.tahunAkademik)}</image:title>\n`;
+      xml += '    </image:image>\n';
+    }
     xml += '  </url>\n';
   });
 
@@ -247,6 +285,9 @@ async function buildSitemapXml() {
         xml += `    <lastmod>${lastmod}</lastmod>\n`;
         xml += '    <changefreq>weekly</changefreq>\n';
         xml += '    <priority>0.8</priority>\n';
+        if (typeof data.gambar === 'string' && /^https:\/\//.test(data.gambar)) {
+          xml += `    <image:image><image:loc>${esc(data.gambar)}</image:loc></image:image>\n`;
+        }
         xml += '  </url>\n';
       });
     }
