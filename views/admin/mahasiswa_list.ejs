@@ -16,6 +16,9 @@
   var filterSemester = typeof filterSemester !== 'undefined' ? filterSemester : '';
   var filterStatusMagang = typeof filterStatusMagang !== 'undefined' ? filterStatusMagang : '';
   var filterStatusMahasiswa = typeof filterStatusMahasiswa !== 'undefined' ? filterStatusMahasiswa : '';
+  var filterStatusWisuda = typeof filterStatusWisuda !== 'undefined' ? filterStatusWisuda : '';
+  var fmtWaktu = typeof fmtWaktu !== 'undefined' ? fmtWaktu : function () { return ''; };
+  var fmtTanggal = typeof fmtTanggal !== 'undefined' ? fmtTanggal : function () { return ''; };
   var filterKelas = typeof filterKelas !== 'undefined' ? filterKelas : '';
   var kelasList = typeof kelasList !== 'undefined' ? kelasList : [];
   var dosenPaList = typeof dosenPaList !== 'undefined' ? dosenPaList : [];
@@ -29,9 +32,9 @@
   var showAll = typeof showAll !== 'undefined' ? showAll : false;
   var totalMahasiswa = typeof totalMahasiswa !== 'undefined' ? totalMahasiswa : mahasiswa.length;
 
-  const adaFilter = !!(filterAngkatan || filterSemester || filterStatusMagang || filterStatusMahasiswa || filterKelas || search);
+  const adaFilter = !!(filterAngkatan || filterSemester || filterStatusMagang || filterStatusMahasiswa || filterStatusWisuda || filterKelas || search);
   const qsFilter = adaFilter
-    ? '?' + new URLSearchParams({ angkatan: filterAngkatan, semester: filterSemester, statusMagang: filterStatusMagang, statusMahasiswa: filterStatusMahasiswa, kelas: filterKelas, search: search }).toString()
+    ? '?' + new URLSearchParams({ angkatan: filterAngkatan, semester: filterSemester, statusMagang: filterStatusMagang, statusMahasiswa: filterStatusMahasiswa, statusWisuda: filterStatusWisuda, kelas: filterKelas, search: search }).toString()
     : '';
   const kelasStatus = { 'Aktif': 'p-aktif', 'Lulus': 'p-lulus', 'Cuti': 'p-cuti', 'Keluar': 'p-keluar' };
 %>
@@ -158,6 +161,8 @@
   .ea-stack { display: flex; flex-wrap: wrap; gap: .3rem; }
   .ea-pill { display: inline-block; border-radius: 999px; padding: .12rem .6rem; font-size: .75rem; font-weight: 600; background: #eef1f6; color: var(--ea-muted); white-space: nowrap; }
   .p-aktif { background: #dff3e7; color: #1d6b3f; } .p-lulus { background: #ece3fa; color: #5b3aa3; }
+  .p-wisuda { background: #fdeec9; color: #8a5a00; } .p-belumwisuda { background: #e8ecf2; color: #52607a; }
+  .ea-diubah { display: inline-flex; align-items: center; gap: .3rem; font-size: .74rem; color: var(--ea-muted); margin-top: .15rem; }
   .p-cuti { background: #fdf0d5; color: #8a5a00; } .p-keluar { background: #fde3e3; color: #9b2c2c; }
   .p-magang { background: var(--ea-accent-soft); color: var(--ea-accent); } .p-warn { background: #fdf0d5; color: #8a5a00; }
   .ea-pa { font-size: .88rem; overflow-wrap: anywhere; } .ea-pa.kosong { color: #8a5a00; font-style: italic; }
@@ -261,6 +266,10 @@
       <option value="">Status mahasiswa</option>
       <% ['Aktif', 'Lulus', 'Cuti', 'Keluar'].forEach(v => { %><option value="<%= v %>" <%= filterStatusMahasiswa === v ? 'selected' : '' %>><%= v %></option><% }) %>
     </select>
+    <select name="statusWisuda" aria-label="Status wisuda" onchange="this.form.submit()">
+      <option value="">Status wisuda</option>
+      <% ['Sudah Wisuda', 'Belum Wisuda'].forEach(v => { %><option value="<%= v %>" <%= filterStatusWisuda === v ? 'selected' : '' %>><%= v %></option><% }) %>
+    </select>
     <button type="submit" class="ea-btn ea-btn-edit">Terapkan</button>
     <% if (adaFilter) { %><a href="/admin/mahasiswa" class="ea-reset"><i class="bi bi-x-lg"></i> Reset</a><% } %>
   </form>
@@ -305,6 +314,7 @@
             <div style="min-width:0">
               <a class="ea-title" href="/admin/mahasiswa/<%= m.id %>"><%= m.nama %></a>
               <div class="ea-meta"><%= m.nim || '-' %><% if (m.email) { %> &middot; <%= m.email %><% } %></div>
+              <% if (m.updatedAt && fmtWaktu(m.updatedAt)) { %><div class="ea-diubah" title="Terakhir diubah<%= m.updatedBy ? ' oleh ' + m.updatedBy : '' %>"><i class="bi bi-clock-history"></i> Diubah <%= fmtWaktu(m.updatedAt) %></div><% } %>
             </div>
           </div>
           <div class="ea-kls">
@@ -313,6 +323,9 @@
           </div>
           <div class="ea-stack">
             <span class="ea-pill <%= kelasStatus[stMhs] || '' %>"><%= stMhs %></span>
+            <% if (stMhs === 'Lulus' || m.statusWisuda === 'Sudah Wisuda') { const sudahW = m.statusWisuda === 'Sudah Wisuda'; %>
+              <span class="ea-pill <%= sudahW ? 'p-wisuda' : 'p-belumwisuda' %>" title="<%= sudahW && m.tanggalWisuda ? 'Wisuda ' + fmtTanggal(m.tanggalWisuda) : '' %>"><i class="bi bi-mortarboard-fill"></i> <%= sudahW ? 'Sudah Wisuda' : 'Belum Wisuda' %></span>
+            <% } %>
             <% if (m.statusMagang) { %><span class="ea-pill p-magang"><%= m.statusMagang %></span><% } %>
             <% if (!m.biodataLengkap) { %><span class="ea-pill p-warn" title="Biodata belum lengkap">Biodata belum</span><% } %>
           </div>

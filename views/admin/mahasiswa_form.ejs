@@ -172,6 +172,20 @@
               <option value="Keluar" <%= mahasiswa && mahasiswa.statusMahasiswa === 'Keluar' ? 'selected' : '' %>>Keluar</option>
             </select>
           </div>
+          <% if (mahasiswa) { %>
+          <div class="col-md-3 mb-3">
+            <label for="statusWisuda" class="form-label">Status Wisuda</label>
+            <select class="form-select" id="statusWisuda" name="statusWisuda">
+              <option value="Belum Wisuda" <%= mahasiswa.statusWisuda !== 'Sudah Wisuda' ? 'selected' : '' %>>Belum Wisuda</option>
+              <option value="Sudah Wisuda" <%= mahasiswa.statusWisuda === 'Sudah Wisuda' ? 'selected' : '' %>>Sudah Wisuda</option>
+            </select>
+            <div class="form-text" id="hintWisuda" style="display:none;">&ldquo;Sudah Wisuda&rdquo; hanya untuk mahasiswa berstatus Lulus.</div>
+          </div>
+          <div class="col-md-3 mb-3" id="blokTanggalWisuda" style="display:none;">
+            <label for="tanggalWisuda" class="form-label">Tanggal Wisuda</label>
+            <input type="date" class="form-control" id="tanggalWisuda" name="tanggalWisuda" value="<%= mahasiswa.tanggalWisuda || '' %>">
+          </div>
+          <% } %>
           <div class="col-md-3 mb-3">
             <label for="agama" class="form-label">Agama</label>
             <select class="form-select" id="agama" name="agama">
@@ -213,6 +227,29 @@
     </div>
   </div>
 </div>
+
+<% if (mahasiswa) { %>
+<script>
+  // Status Wisuda: "Sudah Wisuda" hanya boleh bila Status Mahasiswa = Lulus
+  (function () {
+    var st = document.getElementById('statusMahasiswa');
+    var w = document.getElementById('statusWisuda');
+    var blok = document.getElementById('blokTanggalWisuda');
+    var hint = document.getElementById('hintWisuda');
+    if (!st || !w) return;
+    function sinkron() {
+      var lulus = st.value === 'Lulus';
+      w.querySelector('option[value="Sudah Wisuda"]').disabled = !lulus;
+      if (!lulus && w.value === 'Sudah Wisuda') w.value = 'Belum Wisuda';
+      hint.style.display = lulus ? 'none' : 'block';
+      blok.style.display = w.value === 'Sudah Wisuda' ? '' : 'none';
+    }
+    st.addEventListener('change', sinkron);
+    w.addEventListener('change', sinkron);
+    sinkron();
+  })();
+</script>
+<% } %>
 
 <% if (!mahasiswa) { %>
 <script>

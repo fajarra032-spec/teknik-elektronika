@@ -41,6 +41,10 @@
           <span class="badge bg-<%= mahasiswa.statusMahasiswa === 'aktif' ? 'success' : 'secondary' %>">
             <%= mahasiswa.statusMahasiswa || 'Tidak diketahui' %>
           </span>
+          <% const sudahWisuda = mahasiswa.statusWisuda === 'Sudah Wisuda'; %>
+          <span class="badge bg-<%= sudahWisuda ? 'warning text-dark' : 'light text-secondary border' %>">
+            <i class="bi bi-mortarboard-fill me-1"></i><%= sudahWisuda ? 'Sudah Wisuda' : 'Belum Wisuda' %>
+          </span>
         </div>
       </div>
     </div>
@@ -99,6 +103,22 @@
             <div class="col-sm-4 text-muted">Status Magang</div>
             <div class="col-sm-8"><%= mahasiswa.statusMagang || '-' %></div>
           </div>
+          <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Status Wisuda</div>
+            <div class="col-sm-8">
+              <%= mahasiswa.statusWisuda === 'Sudah Wisuda' ? 'Sudah Wisuda' : 'Belum Wisuda' %>
+              <% if (mahasiswa.statusWisuda === 'Sudah Wisuda' && mahasiswa.tanggalWisuda) { %> (<%= fmtTanggal(mahasiswa.tanggalWisuda) %>)<% } %>
+              <% if (mahasiswa.statusWisudaUpdatedAt) { %><div class="small text-muted">Diubah <%= fmtWaktu(mahasiswa.statusWisudaUpdatedAt) %></div><% } %>
+            </div>
+          </div>
+          <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Dibuat</div>
+            <div class="col-sm-8"><%= mahasiswa.createdAt ? fmtWaktu(mahasiswa.createdAt) + (mahasiswa.createdBy ? ' oleh ' + mahasiswa.createdBy : '') : '-' %></div>
+          </div>
+          <div class="row mb-2">
+            <div class="col-sm-4 text-muted">Terakhir diubah</div>
+            <div class="col-sm-8"><%= mahasiswa.updatedAt ? fmtWaktu(mahasiswa.updatedAt) + (mahasiswa.updatedBy ? ' oleh ' + mahasiswa.updatedBy : '') : '-' %></div>
+          </div>
         </div>
       </div>
 
@@ -151,6 +171,45 @@
             </div>
           <% } else { %>
             <p class="text-muted mb-0">Belum ada data tagihan.</p>
+          <% } %>
+        </div>
+      </div>
+
+      <div class="info-card mt-4">
+        <div class="card-header"><i class="bi bi-clock-history me-1"></i> Riwayat Perubahan Data</div>
+        <div class="card-body">
+          <%
+            const aksiLabel = { tambah: 'Ditambahkan', ubah: 'Diubah', ubah_massal: 'Diubah (massal)', impor_csv: 'Impor CSV', yudisium: 'Yudisium', reset_password: 'Reset password' };
+            const daftarRiwayat = (typeof riwayat !== 'undefined' && Array.isArray(riwayat)) ? riwayat : [];
+          %>
+          <% if (daftarRiwayat.length === 0) { %>
+            <p class="text-muted mb-0">Belum ada riwayat. Perubahan data dicatat mulai sekarang beserta waktu dan nama admin yang mengubah.</p>
+          <% } else { %>
+            <div class="table-responsive">
+              <table class="table table-sm align-top mb-0">
+                <thead>
+                  <tr><th style="white-space:nowrap;">Waktu (WITA)</th><th>Oleh</th><th>Aksi</th><th>Perubahan</th></tr>
+                </thead>
+                <tbody>
+                  <% daftarRiwayat.forEach(function (r) { %>
+                    <tr>
+                      <td style="white-space:nowrap;"><%= fmtWaktu(r.waktu) %></td>
+                      <td><%= r.oleh || '-' %></td>
+                      <td><span class="badge bg-light text-dark border"><%= aksiLabel[r.aksi] || r.aksi %></span></td>
+                      <td>
+                        <% if (r.perubahan && r.perubahan.length) { %>
+                          <% r.perubahan.forEach(function (p) { %>
+                            <div><strong><%= p.label %>:</strong> <span class="text-muted"><%= p.dari == null ? '-' : p.dari %></span> &rarr; <span><%= p.ke == null ? '-' : p.ke %></span></div>
+                          <% }) %>
+                        <% } %>
+                        <% if (r.catatan) { %><div class="text-muted"><%= r.catatan %></div><% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <% if (daftarRiwayat.length >= 50) { %><div class="small text-muted mt-2">Menampilkan 50 perubahan terbaru.</div><% } %>
           <% } %>
         </div>
       </div>

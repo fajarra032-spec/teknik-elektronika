@@ -17,6 +17,10 @@ const { buatDokumenSkPa } = require('../../helpers/skPaHelper');
 const { dosenCache, mahasiswaCache, getAllMahasiswa, invalidateUserProfile } = require('../../helpers/cache');
 const { isTidakIkutKegiatan } = require('../../helpers/statusMahasiswaHelper');
 const { bolehJadiDosenPa, PESAN_DOSEN_BANTU_PA } = require('../../helpers/statusDosenHelper');
+const riwayat = require('../../helpers/riwayatMahasiswaHelper');
+
+// Nama admin yang melakukan perubahan (dicatat di riwayat & field updatedBy)
+const namaAdmin = (req) => (req.user && (req.user.nama || req.user.displayName || req.user.email)) || 'Admin';
 
 // URL daftar mahasiswa terakhir yang dibuka admin (lengkap dengan filter,
 // pencarian & nomor halaman), disimpan di session. Dipakai tombol "Kembali"
@@ -131,7 +135,7 @@ const STATUS_MAHASISWA_OPTIONS = ['Aktif', 'Lulus', 'Cuti', 'Keluar'];
  * sedang aktif di layar bisa langsung dicetak persis yang terlihat.
  */
 async function getFilteredMahasiswaList(query) {
-  const { angkatan, semester, statusMagang, statusMahasiswa, kelas, search } = query;
+  const { angkatan, semester, statusMagang, statusMahasiswa, statusWisuda, kelas, search } = query;
 
   // ✅ CACHE: sebelumnya query 'users' (role=mahasiswa) dibaca ULANG dari
   // Firestore setiap kali fungsi ini dipanggil (halaman daftar, cetak,
@@ -156,6 +160,7 @@ async function getFilteredMahasiswaList(query) {
     if (semester && m.semester !== semester) continue;
     if (statusMagang && m.statusMagang !== statusMagang) continue;
     if (statusMahasiswa && m.statusMahasiswa !== statusMahasiswa) continue;
+    if (statusWisuda && riwayat.wisudaEfektif(m) !== statusWisuda) continue;
     if (kelas && m.kelas !== kelas) continue;
     if (search) {
       const lower = search.toLowerCase();
@@ -175,7 +180,7 @@ async function getFilteredMahasiswaList(query) {
 
 router.get('/', async (req, res) => {
   try {
-    const { angkatan, semester, statusMagang, statusMahasiswa, kelas, search } = req.query;
+    const { angkatan, semester, statusMagang, statusMahasiswa, statusWisuda, kelas, search } = req.query;
 
     let importResult = null, importError = null;
     if (req.query.import === 'done' && req.session.importResult) {
@@ -213,6 +218,7 @@ router.get('/', async (req, res) => {
       if (semester) usp.set('semester', semester);
       if (statusMagang) usp.set('statusMagang', statusMagang);
       if (statusMahasiswa) usp.set('statusMahasiswa', statusMahasiswa);
+      if (statusWisuda) usp.set('statusWisuda', statusWisuda);
       if (kelas) usp.set('kelas', kelas);
       if (search) usp.set('search', search);
       Object.entries(params).forEach(([k, v]) => usp.set(k, v));
@@ -251,6 +257,9 @@ router.get('/', async (req, res) => {
       filterSemester: semester || '',
       filterStatusMagang: statusMagang || '',
       filterStatusMahasiswa: statusMahasiswa || '',
+      filterStatusWisuda: statusWisuda || '',
+      fmtWaktu: riwayat.formatWaktu,
+      fmtTanggal: riwayat.formatTanggal,
       filterKelas: kelas || '',
       search: search || '',
       importResult,
@@ -478,8 +487,15 @@ router.post('/', upload.single('foto'), async (req, res) => {
       // diubah admin kapan saja lewat form edit).
       agama: AGAMA_OPTIONS.includes(agama) ? agama : DEFAULT_AGAMA,
       ...dosenPaData,
+      // Status wisuda: mahasiswa baru otomatis 'Belum Wisuda'
+      statusWisuda: 'Belum Wisuda',
+      tanggalWisuda: null,
       createdAt: new Date().toISOString(),
+      createdBy: namaAdmin(req),
+      updatedAt: new Date().toISOString(),
+      updatedBy: namaAdmin(req),
     });
+    await riwayat.catat(db, userRecord.uid, { aksi: 'tambah', oleh: namaAdmin(req), catatan: 'Data mahasiswa ditambahkan' });
 
     await db.collection('tagihan').doc(userRecord.uid).set({
       mahasiswaId: userRecord.uid,
@@ -492,6 +508,17 @@ router.post('/', upload.single('foto'), async (req, res) => {
     console.error('Error menambah mahasiswa:', error);
     res.status(500).send('Gagal menambah mahasiswa: ' + error.message);
   }
+});
+
+// PENTING: rute statis '/template' harus didefinisikan SEBELUM '/:id' di bawah - kalau tidak,
+// Express mengira "template" adalah ID mahasiswa (hasilnya "Mahasiswa tidak ditemukan").
+router.get('/template', (req, res) => {
+  const headers = ['nim', 'nama', 'noHp', 'semester', 'statusMagang', 'statusMahasiswa', 'kelas', 'konsentrasi', 'agama', 'statusWisuda', 'tanggalWisuda'];
+  const example = ['20230101', 'Budi Santoso', '08123456789', 'Semester 1', 'Magang 1', 'Aktif', 'ELK1A', 'Instrumentasi', 'Islam', 'Belum Wisuda', ''];
+  const csvContent = [headers, example].map(row => row.join(',')).join('\n');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename=template_update_mahasiswa.csv');
+  res.send('\uFEFF' + csvContent);
 });
 
 // ============================================================================
@@ -511,11 +538,15 @@ router.get('/:id', async (req, res) => {
 
     const tagihanDoc = await db.collection('tagihan').doc(req.params.id).get();
     const tagihan = tagihanDoc.exists ? tagihanDoc.data() : { semester: [] };
+    const daftarRiwayat = await riwayat.ambil(db, req.params.id, 50);
 
     res.render('admin/mahasiswa_detail', {
       title: 'Detail Mahasiswa',
       mahasiswa,
       tagihan,
+      riwayat: daftarRiwayat,
+      fmtWaktu: riwayat.formatWaktu,
+      fmtTanggal: riwayat.formatTanggal,
       biodataFields: BIODATA_FIELDS,
       groupLabels: GROUP_LABELS,
       biodataKosong: getBiodataKosong(mahasiswa),
@@ -569,7 +600,7 @@ router.get('/:id/edit', async (req, res) => {
 
 router.post('/:id/update', upload.single('foto'), async (req, res) => {
   try {
-    const { nim, nama, email, semester, statusMagang, statusMahasiswa, kelas, konsentrasi, agama, dosenPaId } = req.body;
+    const { nim, nama, email, semester, statusMagang, statusMahasiswa, statusWisuda, tanggalWisuda, kelas, konsentrasi, agama, dosenPaId } = req.body;
     const file = req.file;
     const mahasiswaRef = db.collection('users').doc(req.params.id);
     const mahasiswaDoc = await mahasiswaRef.get();
@@ -599,6 +630,27 @@ router.post('/:id/update', upload.single('foto'), async (req, res) => {
         : (oldData.agama || DEFAULT_AGAMA),
       updatedAt: new Date().toISOString(),
     };
+
+    // ------------------------------------------------------------------------
+    // STATUS WISUDA + TIMESTAMP PERUBAHAN
+    // 'Sudah Wisuda' hanya sah untuk mahasiswa berstatus Lulus. Dicek SEBELUM
+    // upload foto ke Drive supaya tidak ada berkas yatim bila ditolak.
+    // ------------------------------------------------------------------------
+    const sekarang = updateData.updatedAt;
+    const oleh = namaAdmin(req);
+    updateData.updatedBy = oleh;
+
+    const wisudaLama = riwayat.wisudaEfektif(oldData);
+    const wisudaBaru = riwayat.STATUS_WISUDA.includes(statusWisuda) ? statusWisuda : wisudaLama;
+    if (wisudaBaru === 'Sudah Wisuda' && updateData.statusMahasiswa !== 'Lulus') {
+      return res.status(400).send('Status Wisuda "Sudah Wisuda" hanya bisa untuk mahasiswa berstatus Lulus. Ubah Status Mahasiswa menjadi Lulus terlebih dahulu.');
+    }
+    updateData.statusWisuda = wisudaBaru;
+    updateData.tanggalWisuda = wisudaBaru === 'Sudah Wisuda'
+      ? (tanggalWisuda !== undefined ? riwayat.tanggalValid(tanggalWisuda) : (oldData.tanggalWisuda || null))
+      : null;
+    if ((oldData.statusMahasiswa || null) !== (updateData.statusMahasiswa || null)) updateData.statusMahasiswaUpdatedAt = sekarang;
+    if (wisudaLama !== wisudaBaru || (oldData.tanggalWisuda || null) !== updateData.tanggalWisuda) updateData.statusWisudaUpdatedAt = sekarang;
 
     // Dosen PA (Pembimbing Akademik): kalau field dikirim dan kosong berarti
     // admin sengaja mengosongkan penugasan. Kalau diisi, lookup nama/nidn
@@ -663,6 +715,12 @@ router.post('/:id/update', upload.single('foto'), async (req, res) => {
 
     await mahasiswaRef.update(updateData);
 
+    // Catat riwayat: hanya field yang benar-benar berubah
+    const dataLamaNorm = { ...oldData, statusWisuda: wisudaLama, tanggalWisuda: oldData.tanggalWisuda || null };
+    const perubahan = riwayat.bandingkan(dataLamaNorm, updateData);
+    if (file) perubahan.push({ field: 'foto', label: 'Foto', dari: 'foto lama', ke: 'foto baru' });
+    await riwayat.catat(db, req.params.id, { aksi: 'ubah', oleh, perubahan });
+
     // ========================================================================
     // AUTO-AKTIFKAN PAKET KRS: begitu progres semester mahasiswa berubah
     // (atau status berubah jadi Aktif) DAN hasil akhirnya adalah semester
@@ -722,6 +780,7 @@ router.post('/:id/reset-password', async (req, res) => {
     }
     const email = mahasiswaDoc.data().email;
     await auth.generatePasswordResetLink(email);
+    await riwayat.catat(db, req.params.id, { aksi: 'reset_password', oleh: namaAdmin(req), catatan: 'Tautan reset password dibuat oleh admin' });
     res.redirect(`/admin/mahasiswa/${req.params.id}?reset=email_sent`);
   } catch (error) {
     console.error('Error reset password:', error);
@@ -787,13 +846,21 @@ router.post('/:id/yudisium', upload.single('fotoYudisium'), async (req, res) => 
 
     const tahunYudisium = parseInt(String(tanggalYudisium).slice(0, 4), 10) || null;
 
+    const sekarangYud = new Date().toISOString();
+    const olehYud = namaAdmin(req);
     await db.collection('users').doc(req.params.id).update({
       statusMahasiswa: 'Lulus',
       tanggalYudisium,
       tahunYudisium,
       fotoYudisiumUrl,
       fotoYudisiumFileId,
+      updatedAt: sekarangYud,
+      updatedBy: olehYud,
+      ...(oldData.statusMahasiswa !== 'Lulus' ? { statusMahasiswaUpdatedAt: sekarangYud } : {}),
     });
+    const perubahanYud = riwayat.bandingkan(oldData, { statusMahasiswa: 'Lulus', tanggalYudisium });
+    if (file) perubahanYud.push({ field: 'fotoYudisium', label: 'Foto Yudisium', dari: oldData.fotoYudisiumUrl ? 'foto lama' : null, ke: 'foto baru' });
+    await riwayat.catat(db, req.params.id, { aksi: 'yudisium', oleh: olehYud, perubahan: perubahanYud });
 
     mahasiswaCache.delete('all'); // dipakai juga oleh halaman publik /yudisium
     invalidateUserProfile(req.params.id);
@@ -1008,6 +1075,7 @@ router.post('/:id/delete', async (req, res) => {
     }
 
     await db.collection('tagihan').doc(req.params.id).delete();
+    await riwayat.hapusSemua(db, req.params.id); // jangan tinggalkan riwayat yatim
     await mahasiswaRef.delete();
 
     mahasiswaCache.delete('all'); // data mahasiswa berubah -> cache lama tidak valid lagi
@@ -1047,15 +1115,19 @@ router.post('/bulk-kelas', async (req, res) => {
 
     // Firestore batch max 500 operasi - chunking untuk jaga-jaga kalau
     // suatu saat dipakai untuk angkatan besar sekaligus.
-    const chunkSize = 450;
+    // (data lama diambil dari cache mahasiswa - nol read tambahan - untuk riwayat)
+    const petaLama = new Map((await getAllMahasiswa(db)).map(m => [m.id, m]));
+    const sekarang = new Date().toISOString();
+    const oleh = namaAdmin(req);
+    const chunkSize = 200; // 2 operasi per mahasiswa (update + riwayat) -> tetap < 500 per batch
     for (let i = 0; i < mahasiswaIds.length; i += chunkSize) {
       const chunk = mahasiswaIds.slice(i, i + chunkSize);
       const batch = db.batch();
       chunk.forEach(id => {
-        batch.update(db.collection('users').doc(id), {
-          kelas: kelasFinal,
-          updatedAt: new Date().toISOString()
-        });
+        const ref = db.collection('users').doc(id);
+        batch.update(ref, { kelas: kelasFinal, updatedAt: sekarang, updatedBy: oleh });
+        const perubahan = riwayat.bandingkan(petaLama.get(id) || {}, { kelas: kelasFinal });
+        if (perubahan.length) batch.set(ref.collection('riwayat').doc(), riwayat.dokumen({ aksi: 'ubah_massal', oleh, perubahan, waktu: sekarang }));
       });
       await batch.commit();
     }
@@ -1111,15 +1183,18 @@ router.post('/bulk-dosen-pa', async (req, res) => {
 
     // Firestore batch max 500 operasi - chunking untuk jaga-jaga kalau
     // suatu saat dipakai untuk angkatan besar sekaligus.
-    const chunkSize = 450;
+    const petaLama = new Map((await getAllMahasiswa(db)).map(m => [m.id, m]));
+    const sekarang = new Date().toISOString();
+    const oleh = namaAdmin(req);
+    const chunkSize = 200; // 2 operasi per mahasiswa (update + riwayat) -> tetap < 500 per batch
     for (let i = 0; i < mahasiswaIds.length; i += chunkSize) {
       const chunk = mahasiswaIds.slice(i, i + chunkSize);
       const batch = db.batch();
       chunk.forEach(id => {
-        batch.update(db.collection('users').doc(id), {
-          ...dosenPaData,
-          updatedAt: new Date().toISOString()
-        });
+        const ref = db.collection('users').doc(id);
+        batch.update(ref, { ...dosenPaData, updatedAt: sekarang, updatedBy: oleh });
+        const perubahan = riwayat.bandingkan(petaLama.get(id) || {}, { dosenPaNama: dosenPaData.dosenPaNama });
+        if (perubahan.length) batch.set(ref.collection('riwayat').doc(), riwayat.dokumen({ aksi: 'ubah_massal', oleh, perubahan, waktu: sekarang }));
       });
       await batch.commit();
     }
@@ -1139,15 +1214,6 @@ router.post('/bulk-dosen-pa', async (req, res) => {
     req.session.importError = 'Gagal menugaskan Dosen PA: ' + error.message;
     res.redirect('/admin/mahasiswa');
   }
-});
-
-router.get('/template', (req, res) => {
-  const headers = ['nim', 'nama', 'noHp', 'semester', 'statusMagang', 'statusMahasiswa', 'kelas', 'konsentrasi', 'agama'];
-  const example = ['20230101', 'Budi Santoso', '08123456789', 'Semester 1', 'Magang 1', 'Aktif', 'ELK1A', 'Instrumentasi', 'Islam'];
-  const csvContent = [headers, example].map(row => row.join(',')).join('\n');
-  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename=template_update_mahasiswa.csv');
-  res.send('\uFEFF' + csvContent);
 });
 
 /**
@@ -1182,6 +1248,8 @@ router.post('/import', upload.single('file'), async (req, res) => {
       if (header === 'nim') return 'nim';
       if (header === 'nama') return 'nama';
       if (header === 'semester') return 'semester';
+      if (header === 'statuswisuda') return 'statusWisuda';
+      if (header === 'tanggalwisuda') return 'tanggalWisuda';
       return null;
     };
 
@@ -1194,6 +1262,7 @@ router.post('/import', upload.single('file'), async (req, res) => {
     }
 
     let success = 0, failed = 0, errors = [];
+    const olehImport = namaAdmin(req);
 
     for (let i = 1; i < lines.length; i++) {
       const line = lines[i].trim();
@@ -1306,14 +1375,51 @@ router.post('/import', upload.single('file'), async (req, res) => {
         if (AGAMA_OPTIONS.includes(agama)) updateData.agama = agama;
       }
 
+      // Status wisuda (+ tanggal). 'Sudah Wisuda' hanya untuk mahasiswa berstatus Lulus.
+      const dataLama = userDoc.data();
+      const wisudaLama = riwayat.wisudaEfektif(dataLama);
+      if (rawHeaders.includes('statusWisuda') || rawHeaders.includes('tanggalWisuda')) {
+        let wisudaBaru = wisudaLama;
+        if (rawHeaders.includes('statusWisuda')) {
+          const p = riwayat.parseStatusWisuda(row.statusWisuda);
+          if (p) wisudaBaru = p;
+        }
+        const statusAkhir = updateData.statusMahasiswa !== undefined ? updateData.statusMahasiswa : dataLama.statusMahasiswa;
+        if (wisudaBaru === 'Sudah Wisuda' && statusAkhir !== 'Lulus') {
+          failed++;
+          errors.push(`Baris ${i}: NIM ${nim} - Sudah Wisuda hanya untuk mahasiswa berstatus Lulus`);
+          continue;
+        }
+        updateData.statusWisuda = wisudaBaru;
+        if (wisudaBaru === 'Sudah Wisuda') {
+          updateData.tanggalWisuda = rawHeaders.includes('tanggalWisuda') && row.tanggalWisuda
+            ? riwayat.tanggalValid(row.tanggalWisuda)
+            : (dataLama.tanggalWisuda || null);
+        } else {
+          updateData.tanggalWisuda = null;
+        }
+      }
+
       if (Object.keys(updateData).length === 0) {
         failed++;
         errors.push(`Baris ${i}: Tidak ada data yang akan diupdate (semua kolom kosong)`);
         continue;
       }
 
+      // Timestamp perubahan (sebelumnya impor tidak mencatat kapan data diubah)
+      const waktuImport = new Date().toISOString();
+      updateData.updatedAt = waktuImport;
+      updateData.updatedBy = olehImport;
+      if (updateData.statusMahasiswa !== undefined && (dataLama.statusMahasiswa || null) !== (updateData.statusMahasiswa || null)) updateData.statusMahasiswaUpdatedAt = waktuImport;
+      if (updateData.statusWisuda !== undefined && (wisudaLama !== updateData.statusWisuda || (dataLama.tanggalWisuda || null) !== updateData.tanggalWisuda)) updateData.statusWisudaUpdatedAt = waktuImport;
+
       try {
         await userDoc.ref.update(updateData);
+        await riwayat.catat(db, userDoc.id, {
+          aksi: 'impor_csv',
+          oleh: olehImport,
+          perubahan: riwayat.bandingkan({ ...dataLama, statusWisuda: wisudaLama, tanggalWisuda: dataLama.tanggalWisuda || null }, updateData)
+        });
         success++;
       } catch (err) {
         failed++;
@@ -1337,7 +1443,7 @@ router.post('/import', upload.single('file'), async (req, res) => {
  */
 router.get('/export/csv', async (req, res) => {
   try {
-    const { angkatan, search, semester, statusMagang, statusMahasiswa, kelas } = req.query;
+    const { angkatan, search, semester, statusMagang, statusMahasiswa, statusWisuda, kelas } = req.query;
     const snapshot = await db.collection('users')
       .where('role', '==', 'mahasiswa')
       .orderBy('nim')
@@ -1352,6 +1458,7 @@ router.get('/export/csv', async (req, res) => {
       if (semester && m.semester !== semester) continue;
       if (statusMagang && m.statusMagang !== statusMagang) continue;
       if (statusMahasiswa && m.statusMahasiswa !== statusMahasiswa) continue;
+      if (statusWisuda && riwayat.wisudaEfektif(m) !== statusWisuda) continue;
       if (kelas && m.kelas !== kelas) continue;
       if (search) {
         const lower = search.toLowerCase();
@@ -1362,7 +1469,8 @@ router.get('/export/csv', async (req, res) => {
     }
 
     const rows = [
-      ['nim', 'nama', 'noHp', 'semester', 'statusMagang', 'statusMahasiswa', 'kelas', 'konsentrasi', 'agama']
+      // Kolom terakhir (terakhirDiubah) hanya informasi - diabaikan saat impor
+      ['nim', 'nama', 'noHp', 'semester', 'statusMagang', 'statusMahasiswa', 'kelas', 'konsentrasi', 'agama', 'statusWisuda', 'tanggalWisuda', 'terakhirDiubah']
     ];
     for (const m of mahasiswaList) {
       rows.push([
@@ -1374,7 +1482,10 @@ router.get('/export/csv', async (req, res) => {
         m.statusMahasiswa || '',
         m.kelas || '',
         m.konsentrasi || '',
-        m.agama || ''
+        m.agama || '',
+        riwayat.wisudaEfektif(m),
+        m.tanggalWisuda || '',
+        riwayat.formatWaktu(m.updatedAt).replace(', ', ' ')
       ]);
     }
 
