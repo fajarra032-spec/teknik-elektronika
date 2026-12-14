@@ -13,6 +13,16 @@ const { Readable } = require('stream');
 const multer = require('multer');
 const upload = multer({ storage: multer.memoryStorage() });
 
+// Upload khusus gambar yang disisipkan di dalam isi berita (maks 5 MB, hanya gambar)
+const uploadIsi = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)) return cb(null, true);
+    cb(new Error('Format gambar harus JPG, PNG, WEBP, atau GIF'));
+  }
+});
+
 router.use(verifyToken);
 router.use(isAdmin);
 
@@ -52,6 +62,45 @@ async function uploadGambarBerita(file) {
   await drive.permissions.create({ fileId, requestBody: { role: 'reader', type: 'anyone' } });
   return { fileId, url: `https://drive.google.com/thumbnail?id=${fileId}&sz=w1600` };
 }
+
+// Ambil daftar fileId gambar isi dari input form (JSON array di hidden input)
+function parseIdGambarIsi(raw) {
+  try {
+    const arr = JSON.parse(raw || '[]');
+    return Array.isArray(arr) ? arr.filter(x => typeof x === 'string' && /^[\w-]+$/.test(x)) : [];
+  } catch (e) { return []; }
+}
+
+// Hapus dari Drive gambar isi yang sudah tidak dipakai lagi di teks berita
+async function bersihkanGambarIsi(kandidatIds, isi) {
+  const dipakai = [];
+  for (const id of kandidatIds) {
+    if ((isi || '').includes(id)) { dipakai.push(id); continue; }
+    try { await drive.files.delete({ fileId: id }); } catch (err) { console.error('Gagal hapus gambar isi:', err.message); }
+  }
+  return dipakai;
+}
+
+// ============================================================================
+// UPLOAD GAMBAR UNTUK ISI BERITA (dipanggil AJAX dari form, mengembalikan JSON)
+// ============================================================================
+
+router.post('/upload-gambar', (req, res) => {
+  uploadIsi.single('gambarIsi')(req, res, async (err) => {
+    if (err) {
+      const pesan = err.code === 'LIMIT_FILE_SIZE' ? 'Ukuran gambar maksimal 5 MB' : err.message;
+      return res.status(400).json({ error: pesan });
+    }
+    if (!req.file) return res.status(400).json({ error: 'File gambar tidak ditemukan' });
+    try {
+      const up = await uploadGambarBerita(req.file);
+      res.json({ fileId: up.fileId, url: up.url, nama: req.file.originalname });
+    } catch (e) {
+      console.error('Error upload gambar isi:', e);
+      res.status(500).json({ error: 'Gagal upload gambar ke Drive' });
+    }
+  });
+});
 
 // ============================================================================
 // DAFTAR BERITA
@@ -112,9 +161,12 @@ router.post('/', upload.single('gambar'), async (req, res) => {
       gambar = gambarUrl;
     }
 
+    const gambarIsiFileIds = await bersihkanGambarIsi(parseIdGambarIsi(req.body.gambarIsiIds), isi);
+
     await db.collection('berita').add({
       judul,
       isi,
+      gambarIsiFileIds,
       penulis: penulis || req.user.nama || 'Admin',
       sumber: sumber || '',
       gambar,
@@ -192,6 +244,10 @@ router.post('/:id/update', upload.single('gambar'), async (req, res) => {
       updateData.gambarFileId = null;
     }
 
+    // Gambar di dalam isi: hapus dari Drive yang sudah dibuang dari teks
+    const kandidat = [...new Set([...(oldData.gambarIsiFileIds || []), ...parseIdGambarIsi(req.body.gambarIsiIds)])];
+    updateData.gambarIsiFileIds = await bersihkanGambarIsi(kandidat, isi);
+
     await docRef.update(updateData);
     res.redirect('/admin/berita?success=diupdate');
   } catch (error) {
@@ -219,6 +275,10 @@ router.post('/:id/delete', async (req, res) => {
       } catch (err) {
         console.error('Gagal hapus gambar berita:', err);
       }
+    }
+
+    for (const id of (data.gambarIsiFileIds || [])) {
+      try { await drive.files.delete({ fileId: id }); } catch (err) { console.error('Gagal hapus gambar isi:', err.message); }
     }
 
     await docRef.delete();

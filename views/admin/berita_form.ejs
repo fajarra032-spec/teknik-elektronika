@@ -64,6 +64,18 @@
     border-color: #2193b0;
     box-shadow: 0 0 0 0.2rem rgba(33,147,176,0.25);
   }
+  .isi-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .6rem;
+    margin-bottom: .5rem;
+  }
+  .isi-toolbar .btn-sisip {
+    background: #eef7fb; border: 1px solid #2193b0; color: #2193b0;
+    border-radius: 50px; padding: .35rem 1rem; font-weight: 500; cursor: pointer;
+  }
+  .isi-toolbar .btn-sisip:hover { background: #2193b0; color: #fff; }
+  .isi-toolbar .btn-sisip:disabled { opacity: .6; cursor: wait; }
+  #statusSisip { font-size: .85rem; color: #475569; }
+  #statusSisip.err { color: #dc3545; }
   .preview-image {
     max-width: 200px;
     max-height: 150px;
@@ -92,7 +104,20 @@
         </div>
         <div class="mb-3">
           <label for="isi" class="form-label">Isi Berita <span class="text-danger">*</span></label>
-          <textarea class="form-control" id="isi" name="isi" rows="8" required><%= berita ? berita.isi : '' %></textarea>
+          <div class="isi-toolbar">
+            <button type="button" class="btn-sisip" id="btnSisipGambar">
+              <i class="bi bi-image me-1"></i>Sisipkan Gambar
+            </button>
+            <input type="file" id="fileSisip" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+            <span id="statusSisip"></span>
+          </div>
+          <textarea class="form-control" id="isi" name="isi" rows="12" required><%= berita ? berita.isi : '' %></textarea>
+          <small class="text-muted">
+            Letakkan kursor di posisi yang diinginkan, lalu klik <b>Sisipkan Gambar</b> (boleh pilih beberapa sekaligus, maks 5 MB per gambar).
+            Gambar muncul sebagai kode <code>&lt;img ...&gt;</code> di teks; pindahkan/hapus barisnya untuk mengatur posisi.
+          </small>
+          <input type="hidden" name="gambarIsiIds" id="gambarIsiIds"
+                 value="<%= berita && berita.gambarIsiFileIds ? JSON.stringify(berita.gambarIsiFileIds) : '[]' %>">
         </div>
         <div class="row">
           <div class="col-md-6 mb-3">
@@ -126,5 +151,58 @@
     </div>
   </div>
 </div>
+
+<script>
+(function () {
+  const btn = document.getElementById('btnSisipGambar');
+  const input = document.getElementById('fileSisip');
+  const area = document.getElementById('isi');
+  const status = document.getElementById('statusSisip');
+  const idsField = document.getElementById('gambarIsiIds');
+
+  function ids() { try { return JSON.parse(idsField.value || '[]'); } catch (e) { return []; } }
+
+  function sisipkan(teks) {
+    const mulai = area.selectionStart != null ? area.selectionStart : area.value.length;
+    const akhir = area.selectionEnd != null ? area.selectionEnd : mulai;
+    area.value = area.value.slice(0, mulai) + teks + area.value.slice(akhir);
+    const pos = mulai + teks.length;
+    area.focus();
+    area.setSelectionRange(pos, pos);
+  }
+
+  btn.addEventListener('click', function () { input.click(); });
+
+  input.addEventListener('change', async function () {
+    const files = Array.from(input.files);
+    if (!files.length) return;
+    btn.disabled = true;
+    status.className = '';
+    let berhasil = 0;
+    for (let i = 0; i < files.length; i++) {
+      status.textContent = 'Mengunggah ' + (i + 1) + ' dari ' + files.length + '...';
+      const fd = new FormData();
+      fd.append('gambarIsi', files[i]);
+      try {
+        const r = await fetch('/admin/berita/upload-gambar', { method: 'POST', body: fd, credentials: 'same-origin' });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Gagal upload');
+        const alt = (d.nama || 'gambar').replace(/\.[^.]+$/, '').replace(/[_"<>]+/g, ' ').trim();
+        sisipkan('\n\n<img src="' + d.url + '" alt="' + alt + '" loading="lazy">\n\n');
+        const daftar = ids(); daftar.push(d.fileId);
+        idsField.value = JSON.stringify(daftar);
+        berhasil++;
+      } catch (e) {
+        status.className = 'err';
+        status.textContent = files[i].name + ': ' + e.message;
+        break;
+      }
+    }
+    if (berhasil === files.length) status.textContent = berhasil + ' gambar berhasil disisipkan.';
+    btn.disabled = false;
+    input.value = '';
+  });
+})();
+</script>
 
 <%- include('../partials/footer') %>
