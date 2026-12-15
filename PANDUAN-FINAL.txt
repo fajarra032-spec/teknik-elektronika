@@ -11,6 +11,8 @@ File (timpa file lama yang sama, pertahankan struktur folder):
   routes/admin/berita.js      upload gambar isi (/admin/berita/upload-gambar) + bersihkan Drive
   views/admin/berita_form.ejs tombol "Sisipkan Gambar" (boleh banyak sekaligus)
   views/berita_detail.ejs     tampilan gambar di isi berita
+  views/landing/pmb.ejs       H1 "PMB Elektronika", 2 FAQ baru, JSON-LD, hashtag + tombol bagikan
+  (routes/landing.js juga memuat judul/deskripsi/kata kunci /pmb yang baru)
   robots-wordpress.txt        BUKAN untuk aplikasi ini; contoh robots.txt untuk WordPress polidewa.ac.id
 
 Pasang:
@@ -36,3 +38,17 @@ Catatan:
   - Hanya untuk Express 4 (proyek memakai ^4.19.2).
   - Error 4xx (upload kebesaran, JSON rusak) tetap 4xx; hanya error server yang menjadi 503.
   - Gambar isi berita: maks 5 MB, JPG/PNG/WEBP/GIF; gambar yang dihapus dari teks ikut dihapus dari Drive saat disimpan.
+
+SEO "PMB Elektronika" - yang sudah dikerjakan di kode
+  - Judul: "PMB Elektronika <tahun> <gelombang> - Pendaftaran Politeknik Dewantara" (kata kunci di depan)
+  - H1, deskripsi, FAQ (7 pertanyaan, masuk FAQPage JSON-LD), nama halaman di data terstruktur
+  - Blok hashtag + tombol bagikan WhatsApp/Facebook (sinyal sosial & tautan masuk)
+  - Hashtag/meta keywords TIDAK memengaruhi peringkat Google (diabaikan); gunanya untuk media sosial.
+
+Yang menentukan peringkat dan HARUS dilakukan di luar kode:
+  1. Pastikan error 5xx beres dulu (Google tidak mengindeks halaman yang error).
+  2. Pasang tautan ke https://elektronika.polidewa.ac.id/pmb dari polidewa.ac.id (menu/banner/beranda) dengan teks "PMB Elektronika".
+  3. Taruh tautan yang sama di bio Instagram @pmbpoliteknikdewantara, Facebook, YouTube, dan profil Google Bisnis.
+  4. Gunakan hashtag yang sama di setiap postingan PMB (#PMBElektronika #PMBPoliteknikDewantara).
+  5. Search Console: Inspeksi URL /pmb > Minta pengindeksan, kirim ulang sitemap.
+  6. Tidak ada yang bisa menjamin peringkat #1; biasanya butuh beberapa minggu setelah halaman terindeks.

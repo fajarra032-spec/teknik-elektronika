@@ -41,6 +41,10 @@
   const teksAwal = grupUrut.map(g => rp(bayarAwal(g.prodi[0])) + ' untuk SPP ' + rp(g.spp)).join(', ');
   const periode = pmb.gelombang + ' ' + pmb.tahunAkademik;
   const faq = [
+    { q: 'Apa itu PMB Elektronika Politeknik Dewantara?',
+      a: 'PMB Elektronika adalah penerimaan mahasiswa baru Politeknik Dewantara Palopo yang informasinya dikelola Program Studi Teknik Elektronika, untuk periode ' + periode + '. Halaman ini memuat daftar program studi, biaya pendaftaran dan SPP, informasi beasiswa, serta formulir pendaftaran online.' },
+    { q: 'Apakah pendaftaran PMB Elektronika bisa dilakukan online?',
+      a: 'Bisa. Isi formulir pendaftaran online di halaman ini, unggah bukti transfer biaya pendaftaran, lalu konfirmasi ke panitia PMB melalui WhatsApp ' + pmb.kontak.tampil + '.' },
     { q: 'Apa saja program studi yang dibuka pada PMB Politeknik Dewantara ' + periode + '?',
       a: 'Program Diploma Tiga (A.Md.T): ' + daftarNama(pmb.d3.map(p => p.nama)) + '. Program Sarjana Terapan: ' + daftarNama(pmb.d4.map(p => p.nama + ' (' + p.gelar + ')')) + '.' },
     { q: 'Berapa biaya pendaftaran dan SPP di Politeknik Dewantara?',
@@ -72,7 +76,9 @@
       '@type': 'WebPage',
       '@id': BASE + '/pmb',
       url: BASE + '/pmb',
-      name: 'PMB Politeknik Dewantara ' + pmb.gelombang + ' ' + pmb.tahunAkademik,
+      name: 'PMB Elektronika Politeknik Dewantara ' + pmb.gelombang + ' ' + pmb.tahunAkademik,
+      alternateName: ['PMB Elektronika', 'PMB Politeknik Dewantara', 'Pendaftaran Mahasiswa Baru Politeknik Dewantara'],
+      keywords: 'PMB Elektronika, PMB Politeknik Dewantara, pendaftaran mahasiswa baru Palopo',
       inLanguage: 'id-ID',
       primaryImageOfPage: pmb.flyerUrl ? BASE + pmb.flyerUrl : undefined,
       isPartOf: { '@type': 'WebSite', name: 'Teknik Elektronika Politeknik Dewantara', url: BASE },
@@ -434,7 +440,7 @@
         <div class="container">
             <div class="row align-items-center g-4">
                 <div class="<%= pmb.flyerUrl ? 'col-lg-7' : 'col-lg-10' %>">
-                    <h1>Penerimaan <span>Mahasiswa Baru</span></h1>
+                    <h1>PMB Elektronika: Penerimaan <span>Mahasiswa Baru</span></h1>
                     <div class="pmb-gel"><%= pmb.gelombang %> · Tahun Akademik <%= pmb.tahunAkademik %></div>
                     <p class="sub">Pilih <%= pmb.d3.length %> program Diploma Tiga atau <%= pmb.d4.length %> program Sarjana Terapan. Tersedia beasiswa bagi yang kurang mampu dan berprestasi.</p>
                     <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start">
@@ -630,6 +636,32 @@
                 <div class="faq-a"><%= f.a %></div>
             </details>
             <% }); %>
+        </section>
+
+        <!-- ===== BAGIKAN & HASHTAG ===== -->
+        <%
+          var thn = String(pmb.tahunAkademik || '').slice(0, 4);
+          var tagList = ['PMBElektronika', 'PMBPoliteknikDewantara', 'PoliteknikDewantara', 'Polidewa', 'KuliahDiPalopo', 'D3TeknikElektronika', 'BeasiswaKIPKuliah', 'KuliahVokasi'];
+          if (thn) tagList.splice(2, 0, 'PMB' + thn);
+          var teksBagi = 'PMB Elektronika Politeknik Dewantara ' + periode + ' sudah dibuka! Info biaya, program studi, beasiswa & daftar online: https://elektronika.polidewa.ac.id/pmb ' + tagList.map(function (t) { return '#' + t; }).join(' ');
+        %>
+        <section class="pmb-section" id="bagikan">
+            <div class="sec-head">
+                <div class="tag">Bagikan</div>
+                <h2>Bantu teman menemukan PMB Elektronika</h2>
+            </div>
+            <div class="d-flex flex-wrap gap-2 justify-content-center mb-3">
+                <% tagList.forEach(function (t) { %>
+                <a class="badge rounded-pill text-bg-light border text-decoration-none px-3 py-2" rel="noopener" target="_blank"
+                   href="https://www.instagram.com/explore/tags/<%= t.toLowerCase() %>/">#<%= t %></a>
+                <% }) %>
+            </div>
+            <div class="d-flex flex-wrap gap-2 justify-content-center">
+                <a class="btn btn-success rounded-pill px-4" target="_blank" rel="noopener"
+                   href="https://wa.me/?text=<%= encodeURIComponent(teksBagi) %>"><i class="bi bi-whatsapp me-1"></i>Bagikan ke WhatsApp</a>
+                <a class="btn btn-outline-primary rounded-pill px-4" target="_blank" rel="noopener"
+                   href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent('https://elektronika.polidewa.ac.id/pmb') %>"><i class="bi bi-facebook me-1"></i>Facebook</a>
+            </div>
         </section>
 
         <!-- ===== FORMULIR ===== -->

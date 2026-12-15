@@ -965,9 +965,9 @@ router.get('/pmb', async (req, res) => {
   const sppTermurah = Math.min(...cfg.prodi.map(p => p.spp));
   const periode = `${cfg.gelombang} ${cfg.tahunAkademik}`;
   res.render('landing/pmb', {
-    title: `PMB Politeknik Dewantara ${cfg.tahunAkademik} ${cfg.gelombang} - Pendaftaran Mahasiswa Baru Palopo`,
-    description: `Pendaftaran mahasiswa baru Politeknik Dewantara Palopo ${cfg.gelombang} TA ${cfg.tahunAkademik}. ${jumlahD3} prodi D3 dan ${jumlahD4} prodi Sarjana Terapan, SPP mulai ${rupiahPmb(sppTermurah)}, biaya pendaftaran ${rupiahPmb(cfg.biayaPendaftaran)} + minimal ${cfg.sppMinPersen}% SPP, tersedia beasiswa. Daftar online sekarang.`,
-    keywords: `PMB Politeknik Dewantara, pendaftaran mahasiswa baru Palopo, Politeknik Dewantara ${cfg.tahunAkademik}, kuliah D3 Palopo, D3 Teknik Elektronika, Teknik Sipil, Mesin Otomotif, beasiswa kuliah Palopo, Sarjana Terapan`,
+    title: `PMB Elektronika ${cfg.tahunAkademik} ${cfg.gelombang} - Pendaftaran Politeknik Dewantara`,
+    description: `Pendaftaran PMB Elektronika Politeknik Dewantara Palopo ${cfg.gelombang} TA ${cfg.tahunAkademik}. ${jumlahD3} prodi D3 dan ${jumlahD4} prodi Sarjana Terapan, SPP mulai ${rupiahPmb(sppTermurah)}, biaya pendaftaran ${rupiahPmb(cfg.biayaPendaftaran)} + minimal ${cfg.sppMinPersen}% SPP, tersedia beasiswa. Daftar online sekarang.`,
+    keywords: `PMB Elektronika, PMB Elektronika Politeknik Dewantara, pendaftaran PMB Elektronika, PMB Politeknik Dewantara ${cfg.tahunAkademik}, pendaftaran mahasiswa baru Palopo, Politeknik Dewantara Palopo, Polidewa, D3 Teknik Elektronika, kuliah D3 Palopo, kuliah Teknik Elektronika Palopo, beasiswa KIP Kuliah Palopo, Sarjana Terapan, Teknik Sipil, Mesin Otomotif`,
     ogImage: cfg.flyerUrl ? base + cfg.flyerUrl : undefined,
     ogImageAlt: `Flyer Penerimaan Mahasiswa Baru ${periode} Politeknik Dewantara`,
     pmbCfg: cfg,
