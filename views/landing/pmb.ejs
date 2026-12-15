@@ -41,6 +41,10 @@
   const teksAwal = grupUrut.map(g => rp(bayarAwal(g.prodi[0])) + ' untuk SPP ' + rp(g.spp)).join(', ');
   const periode = pmb.gelombang + ' ' + pmb.tahunAkademik;
   const faq = [
+    { q: 'Apakah pendaftaran mahasiswa baru Politeknik Dewantara ' + periode + ' sudah dibuka? Di mana daftarnya?',
+      a: cfg.sudahTutup
+        ? 'Pendaftaran mahasiswa baru Politeknik Dewantara ' + periode + ' sudah ditutup' + (cfg.tutupTeks ? ' pada ' + cfg.tutupTeks : '') + '. Pantau halaman ini dan Instagram @pmbpoliteknikdewantara untuk informasi gelombang berikutnya.'
+        : 'Ya, pendaftaran mahasiswa baru Politeknik Dewantara ' + periode + ' dibuka' + (cfg.tutupTeks ? ' sampai ' + cfg.tutupTeks : '') + '. Daftar di sini: isi formulir pada bagian Pendaftaran Online di halaman ini, unggah bukti transfer biaya pendaftaran, lalu konfirmasi ke panitia PMB melalui WhatsApp ' + pmb.kontak.tampil + '.' },
     { q: 'Apa itu PMB Elektronika Politeknik Dewantara?',
       a: 'PMB Elektronika adalah penerimaan mahasiswa baru Politeknik Dewantara Palopo yang informasinya dikelola Program Studi Teknik Elektronika, untuk periode ' + periode + '. Halaman ini memuat daftar program studi, biaya pendaftaran dan SPP, informasi beasiswa, serta formulir pendaftaran online.' },
     { q: 'Apakah pendaftaran PMB Elektronika bisa dilakukan online?',
@@ -81,7 +85,10 @@
       '@id': BASE + '/pmb',
       url: BASE + '/pmb',
       name: 'PMB Elektronika Politeknik Dewantara ' + pmb.gelombang + ' ' + pmb.tahunAkademik,
-      alternateName: ['PMB Elektronika', 'PMB Politeknik Dewantara', 'Pendaftaran Mahasiswa Baru Politeknik Dewantara'],
+      alternateName: ['PMB Elektronika', 'PMB Politeknik Dewantara', 'Pendaftaran Mahasiswa Baru Politeknik Dewantara', 'Daftar di Sini - PMB Politeknik Dewantara'],
+      description: 'Pendaftaran mahasiswa baru Politeknik Dewantara ' + periode + (cfg.sudahTutup ? ' ditutup' : ' dibuka') + (cfg.tutupTeks ? (cfg.sudahTutup ? ' pada ' : ' sampai ') + cfg.tutupTeks : '') + '.',
+      dateModified: cfg.updatedAt || undefined,
+      potentialAction: cfg.sudahTutup ? undefined : { '@type': 'RegisterAction', name: 'Daftar mahasiswa baru Politeknik Dewantara', target: BASE + '/pmb#pendaftaran' },
       keywords: 'PMB Elektronika, PMB Politeknik Dewantara, pendaftaran mahasiswa baru Palopo',
       inLanguage: 'id-ID',
       primaryImageOfPage: pmb.flyerUrl ? BASE + pmb.flyerUrl : undefined,
@@ -447,9 +454,9 @@
                     <h1>PMB <span>Politeknik Dewantara</span></h1>
                     <div class="pmb-gel"><%= pmb.gelombang %> · Tahun Akademik <%= pmb.tahunAkademik %></div>
                     <% if (cfg.tutupTeks) { %><div class="pmb-gel" style="margin-top:.5rem"><i class="bi bi-calendar-check me-1"></i><%= cfg.sudahTutup ? 'Pendaftaran ditutup pada' : 'Pendaftaran dibuka sampai' %> <strong><%= cfg.tutupTeks %></strong></div><% } %>
-                    <p class="sub">Pilih <%= pmb.d3.length %> program Diploma Tiga atau <%= pmb.d4.length %> program Sarjana Terapan. Tersedia beasiswa bagi yang kurang mampu dan berprestasi.</p>
+                    <p class="sub"><strong>Pendaftaran Mahasiswa Baru Politeknik Dewantara <%= cfg.sudahTutup ? 'Ditutup' : 'Dibuka' %>.</strong> <%= cfg.sudahTutup ? '' : 'Daftar di sini. ' %>Pilih <%= pmb.d3.length %> program Diploma Tiga atau <%= pmb.d4.length %> program Sarjana Terapan. Tersedia beasiswa bagi yang kurang mampu dan berprestasi.</p>
                     <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start">
-                        <a href="#pendaftaran" class="btn btn-hero btn-hero-main">Daftar Sekarang <i class="bi bi-arrow-down-circle ms-1"></i></a>
+                        <a href="#pendaftaran" class="btn btn-hero btn-hero-main"><%= cfg.sudahTutup ? 'Informasi Pendaftaran' : 'Daftar di Sini' %> <i class="bi bi-arrow-down-circle ms-1"></i></a>
                         <a href="#program-studi" class="btn btn-hero btn-hero-ghost">Lihat Program Studi</a>
                     </div>
                 </div>
@@ -673,7 +680,7 @@
         <section id="pendaftaran" class="pmb-section">
             <div class="sec-head">
                 <div class="tag">Formulir</div>
-                <h2>Pendaftaran Online</h2>
+                <h2><%= cfg.sudahTutup ? 'Informasi Pendaftaran Mahasiswa Baru' : 'Daftar di Sini: Pendaftaran Mahasiswa Baru Online' %></h2>
                 <p><%= pmb.gelombang %> · Tahun Akademik <%= pmb.tahunAkademik %><% if (cfg.tutupTeks) { %> · <%= cfg.sudahTutup ? 'Ditutup' : 'Dibuka sampai' %> <%= cfg.tutupTeks %><% } %></p>
             </div>
             <div class="form-shell">

@@ -14,6 +14,8 @@ File (timpa file lama yang sama, pertahankan struktur folder):
   views/landing/pmb.ejs       H1 "PMB Elektronika", 2 FAQ baru, JSON-LD, hashtag + tombol bagikan
   helpers/pmbSettingsHelper.js  BARU: tanggal penutupan (default 31 Desember 2026, zona WITA)
   views/admin/pmb_pengaturan.ejs  kolom "Pendaftaran dibuka sampai" di Admin > Pengaturan PMB
+  views/partials/header-landing.ejs  mendukung titleFull (judul tab/OG tanpa akhiran otomatis)
+  views/landing/index.ejs     tombol PMB di beranda diberi title tautan
   (routes/landing.js juga memuat judul/deskripsi/kata kunci /pmb yang baru)
   robots-wordpress.txt        BUKAN untuk aplikasi ini; contoh robots.txt untuk WordPress polidewa.ac.id
 
@@ -67,3 +69,11 @@ PENTING (hasil log server 15 Des 2026)
     Versi di paket ini sudah diperbaiki (cek versi Express, aman di 4 dan 5).
   - package.json di repo adalah milik WA Gateway (express ^4.19.2) sedangkan package-lock.json mencatat ^5.2.1.
     Jangan jalankan "npm install"/"npm update" sebelum package.json diselaraskan, agar Express tidak turun ke 4.
+
+SEO frasa "pendaftaran mahasiswa baru politeknik dewantara dibuka, daftar di sini"
+  - Judul tab/Google: "Pendaftaran Mahasiswa Baru Politeknik Dewantara 2027/2028 Dibuka - Daftar di Sini (PMB Elektronika)"
+  - Deskripsi, kalimat pembuka di hero, tombol "Daftar di Sini", judul bagian formulir, FAQ pertama
+    ("Apakah pendaftaran mahasiswa baru ... sudah dibuka? Di mana daftarnya?"), kata kunci tambahan.
+  - Data terstruktur: RegisterAction (target #pendaftaran), alternateName, description, dateModified.
+  - Teks otomatis berbalik jadi "Ditutup/ditutup pada ..." setelah tanggal penutupan lewat (tidak menyesatkan).
+  - Setelah dipasang: Search Console > Inspeksi URL /pmb > Minta pengindeksan.

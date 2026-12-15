@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <title><%= typeof title !== 'undefined' && title ? title + ' - Teknik Elektronika Politeknik Dewantara' : 'Teknik Elektronika - Politeknik Dewantara' %></title>
+    <title><%= typeof titleFull !== 'undefined' && titleFull ? titleFull : (typeof title !== 'undefined' && title ? title + ' - Teknik Elektronika Politeknik Dewantara' : 'Teknik Elektronika - Politeknik Dewantara') %></title>
     <meta name="description" content="<%= typeof description !== 'undefined' && description ? description : 'Program Studi Teknik Elektronika Politeknik Dewantara - informasi akademik, berita, dan kegiatan kampus.' %>">
     <meta name="robots" content="<%= typeof robotsMeta !== 'undefined' ? robotsMeta : 'index, follow' %>">
     <% if (typeof canonicalUrl !== 'undefined' && canonicalUrl) { %>
     <link rel="canonical" href="<%= canonicalUrl %>">
     <% } %>
     <!-- Open Graph (pratinjau saat dibagikan ke WhatsApp/Facebook/dll) -->
-    <meta property="og:title" content="<%= typeof title !== 'undefined' && title ? title : 'Teknik Elektronika - Politeknik Dewantara' %>">
+    <meta property="og:title" content="<%= typeof titleFull !== 'undefined' && titleFull ? titleFull : (typeof title !== 'undefined' && title ? title : 'Teknik Elektronika - Politeknik Dewantara') %>">
     <meta property="og:description" content="<%= typeof description !== 'undefined' && description ? description : 'Program Studi Teknik Elektronika Politeknik Dewantara' %>">
     <meta property="og:type" content="<%= typeof ogType !== 'undefined' ? ogType : 'website' %>">
     <% if (typeof ogImage !== 'undefined' && ogImage) { %>
@@ -24,7 +24,7 @@
     <meta property="og:site_name" content="Politeknik Dewantara">
     <meta property="og:locale" content="id_ID">
     <meta name="twitter:card" content="<%= (typeof ogImage !== 'undefined' && ogImage) ? 'summary_large_image' : 'summary' %>">
-    <meta name="twitter:title" content="<%= typeof title !== 'undefined' && title ? title : 'Teknik Elektronika - Politeknik Dewantara' %>">
+    <meta name="twitter:title" content="<%= typeof titleFull !== 'undefined' && titleFull ? titleFull : (typeof title !== 'undefined' && title ? title : 'Teknik Elektronika - Politeknik Dewantara') %>">
     <meta name="twitter:description" content="<%= typeof description !== 'undefined' && description ? description : 'Program Studi Teknik Elektronika Politeknik Dewantara' %>">
     <% if (typeof keywords !== 'undefined' && keywords) { %>
     <meta name="keywords" content="<%= keywords %>">
