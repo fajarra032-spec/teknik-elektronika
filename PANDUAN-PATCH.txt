@@ -1,0 +1,24 @@
+PATCH STABILITAS & SEO - elektronika.polidewa.ac.id
+====================================================
+
+File yang berubah (timpa file lama dengan yang sama):
+  app.js                    -> penangkap error proses, error handler 503 + Retry-After,
+                               sitemap fallback (tetap 200), robots: blok /wp-includes/ & /wp-admin/
+  helpers/asyncErrors.js    -> BARU. Error di route async masuk ke error handler (tanpa npm tambahan)
+  helpers/cache.js          -> bila Firestore gagal/kuota habis, pakai data lama (bukan 500)
+  routes/landing.js         -> /pmb dibungkus try/catch + judul lebih kuat untuk SEO
+  routes/sop.js             -> pembuatan .docx dibungkus try/catch
+
+Cara pasang:
+  1. Backup folder proyek lama.
+  2. Salin semua file di folder ini ke proyek (pertahankan struktur folder).
+  3. Restart aplikasi (pm2 restart / restart Node app di cPanel).
+  4. Cek: buka /pmb, /sitemap.xml, /robots.txt, /aktivitas.
+  5. Di Search Console: Inspeksi URL /pmb -> "Minta pengindeksan";
+     kirim ulang sitemap.xml.
+
+Catatan:
+  - Hanya cocok untuk Express 4 (sesuai proyek).
+  - Cek log server setelah pasang: pesan "[cache] ... pakai data lama" berarti
+    Firestore sempat gagal (cek kuota Firebase).
+  - Ubah daftar URL fallback sitemap di app.js bila perlu.

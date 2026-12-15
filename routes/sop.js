@@ -53,7 +53,9 @@ router.get('/:kode/docx', async (req, res, next) => {
   const item = sop.get(req.params.kode);
   if (!item || !item.isi || !boleh(item, req.user)) return next();
   const st = (await statusMap())[item.kode];
-  const buf = await buatSopDocx(item, st);
+  let buf;
+  try { buf = await buatSopDocx(item, st); }
+  catch (e) { console.error('buatSopDocx gagal:', e.message); return res.status(503).set('Retry-After', '300').send('Berkas sementara tidak dapat dibuat. Coba lagi nanti.'); }
   const nama = `${item.kode}_${item.isi.judul.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '')}_V${(st && st.versi) || item.isi.versi.split(' ')[0]}.docx`;
   res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
   res.setHeader('Content-Disposition', `attachment; filename="${nama}"`);

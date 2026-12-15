@@ -20,6 +20,7 @@ class TTLCache {
     this.ttlMs = ttlMs;
     this.store = new Map(); // key -> { value, expiresAt }
     this.inflight = new Map(); // key -> Promise (pembacaan yang sedang berjalan)
+    this.stale = new Map();    // key -> salinan terakhir yang berhasil (dipakai bila Firestore gagal)
   }
 
   get(key) {
@@ -62,7 +63,16 @@ class TTLCache {
       try {
         const value = await fetchFn();
         this.set(key, value);
+        this.stale.set(key, value);
         return value;
+      } catch (err) {
+        // Firestore gagal/kuota habis: sajikan salinan lama daripada 500
+        if (this.stale.has(key)) {
+          console.error(`[cache] fetch '${key}' gagal, pakai data lama:`, err.message);
+          this.set(key, this.stale.get(key)); // coba lagi nanti sesuai TTL
+          return this.stale.get(key);
+        }
+        throw err;
       } finally {
         this.inflight.delete(key);
       }

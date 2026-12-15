@@ -956,6 +956,7 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({ storage, limits: { fileSize: 2 * 1024 * 1024 }, fileFilter });
 
 router.get('/pmb', async (req, res) => {
+  try {
   const base = 'https://elektronika.polidewa.ac.id';
   // Periode, biaya, SPP, dan flyer diatur admin (Firestore pengaturan/pmb)
   const cfg = await getPmbSettings();
@@ -964,7 +965,7 @@ router.get('/pmb', async (req, res) => {
   const sppTermurah = Math.min(...cfg.prodi.map(p => p.spp));
   const periode = `${cfg.gelombang} ${cfg.tahunAkademik}`;
   res.render('landing/pmb', {
-    title: `PMB Politeknik Dewantara ${cfg.tahunAkademik} ${cfg.gelombang}`,
+    title: `PMB Politeknik Dewantara ${cfg.tahunAkademik} ${cfg.gelombang} - Pendaftaran Mahasiswa Baru Palopo`,
     description: `Pendaftaran mahasiswa baru Politeknik Dewantara Palopo ${cfg.gelombang} TA ${cfg.tahunAkademik}. ${jumlahD3} prodi D3 dan ${jumlahD4} prodi Sarjana Terapan, SPP mulai ${rupiahPmb(sppTermurah)}, biaya pendaftaran ${rupiahPmb(cfg.biayaPendaftaran)} + minimal ${cfg.sppMinPersen}% SPP, tersedia beasiswa. Daftar online sekarang.`,
     keywords: `PMB Politeknik Dewantara, pendaftaran mahasiswa baru Palopo, Politeknik Dewantara ${cfg.tahunAkademik}, kuliah D3 Palopo, D3 Teknik Elektronika, Teknik Sipil, Mesin Otomotif, beasiswa kuliah Palopo, Sarjana Terapan`,
     ogImage: cfg.flyerUrl ? base + cfg.flyerUrl : undefined,
@@ -972,6 +973,13 @@ router.get('/pmb', async (req, res) => {
     pmbCfg: cfg,
     user: req.user || null
   });
+  } catch (error) {
+    console.error('Error /pmb:', error);
+    res.status(503).set('Retry-After', '300').render('error', {
+      title: 'Sementara Tidak Tersedia',
+      message: 'Halaman PMB sedang dimuat ulang. Silakan coba lagi sebentar lagi.'
+    });
+  }
 });
 
 // Flyer PMB: berkasnya ada di Google Drive (privat, tidak dibagikan publik).

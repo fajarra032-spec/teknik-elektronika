@@ -6,6 +6,12 @@
  * bukan Firestore Timestamp, sehingga parsing langsung menggunakan new Date(string).
  */
 require('dotenv').config();
+require('./helpers/asyncErrors'); // error di route async diteruskan ke error handler (bukan menggantung)
+
+// Jaring pengaman tingkat proses: satu promise gagal tidak boleh mematikan
+// seluruh server (yang membuat semua halaman 5xx saat Googlebot datang).
+process.on('unhandledRejection', (e) => console.error('❌ unhandledRejection:', e && e.stack || e));
+process.on('uncaughtException', (e) => console.error('❌ uncaughtException:', e && e.stack || e));
 const express = require('express');
 const path = require('path');
 const cookieParser = require('cookie-parser');
@@ -103,6 +109,8 @@ Disallow: /cekmahasiswa
 Disallow: /cekdosen
 Disallow: /pengajuan
 Disallow: /pmb/submit
+Disallow: /wp-includes/
+Disallow: /wp-admin/
 
 # Variasi URL (pencarian & halaman ke-n) = duplikat; canonical sudah menunjuk halaman utama
 Disallow: /*?*search=
@@ -344,7 +352,11 @@ app.get('/sitemap.xml', async (req, res) => {
   } catch (error) {
     console.error('❌ Gagal membuat sitemap:', error.message);
     if (sitemapCache) return res.send(sitemapCache);
-    return res.status(500).send('<?xml version="1.0" encoding="UTF-8"?><error>sitemap tidak tersedia</error>');
+    // Fallback statis: tetap 200 + URL penting, supaya Google tidak mencatat sitemap error
+    const b = 'https://elektronika.polidewa.ac.id';
+    const urls = ['/', '/pmb', '/berita', '/aktivitas', '/panduan'];
+    return res.send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+      urls.map(u => `  <url><loc>${b}${u}</loc></url>`).join('\n') + '\n</urlset>');
   }
 });
 
@@ -646,12 +658,20 @@ async function startServer() {
     });
 
     app.use((err, req, res, next) => {
-      console.error('❌ Error:', err.stack);
-      res.status(500).render('error', {
-        title: 'Terjadi Kesalahan',
-        message: err.message || 'Internal Server Error',
-        user: req.user || null
-      });
+      console.error('❌ Error:', err && err.stack || err);
+      if (res.headersSent) return next(err);
+      // Jangan bocorkan pesan internal ke pengunjung; 503 + Retry-After memberi
+      // tahu Googlebot bahwa ini sementara (tidak cepat mengeluarkan halaman dari indeks).
+      res.status(503).set('Retry-After', '300');
+      try {
+        res.render('error', {
+          title: 'Sementara Tidak Tersedia',
+          message: 'Terjadi gangguan sementara. Silakan coba lagi beberapa saat lagi.',
+          user: req.user || null
+        });
+      } catch (_) {
+        res.send('Terjadi gangguan sementara. Silakan coba lagi beberapa saat lagi.');
+      }
     });
 
     // ============================================================================
