@@ -1,0 +1,38 @@
+PAKET FINAL - elektronika.polidewa.ac.id
+=========================================
+Isi: patch stabilitas & SEO (error 5xx) + fitur sisip gambar di isi berita + perbaikan tambahan.
+
+File (timpa file lama yang sama, pertahankan struktur folder):
+  app.js                      patch + /healthz + error handler hormati kode 4xx
+  helpers/asyncErrors.js      BARU - error rute async masuk ke error handler
+  helpers/cache.js            pakai data lama bila Firestore gagal
+  routes/landing.js           /pmb try/catch + judul SEO; /aktivitas gagal -> 503 + Retry-After
+  routes/sop.js               .docx try/catch
+  routes/admin/berita.js      upload gambar isi (/admin/berita/upload-gambar) + bersihkan Drive
+  views/admin/berita_form.ejs tombol "Sisipkan Gambar" (boleh banyak sekaligus)
+  views/berita_detail.ejs     tampilan gambar di isi berita
+  robots-wordpress.txt        BUKAN untuk aplikasi ini; contoh robots.txt untuk WordPress polidewa.ac.id
+
+Pasang:
+  1. Backup proyek lama.
+  2. Salin semua file di atas (kecuali robots-wordpress.txt) ke proyek.
+  3. Restart aplikasi (pm2 restart / restart Node app di cPanel).
+  4. Cek: /healthz, /pmb, /sitemap.xml, /robots.txt, /aktivitas, /sop/SOP-TE-012.
+  5. Uji gambar: Admin > Berita > Tambah > klik "Sisipkan Gambar".
+  6. Pasang robots-wordpress.txt di WordPress (opsional, prioritas rendah).
+
+Search Console:
+  - Pengindeksan > Halaman > "Error server (5xx)" > Validasi perbaikan.
+  - Inspeksi URL /pmb > Minta pengindeksan; kirim ulang sitemap.xml.
+  - Ekspor daftar 244 URL dan lihat apakah /pmb ada di dalamnya.
+
+Pantau (penting - patch ini mencegah crash, bukan menghapus akar masalah):
+  - Daftarkan https://elektronika.polidewa.ac.id/healthz di monitor uptime (mis. UptimeRobot, interval 5 menit).
+    Bila down, cocokkan jamnya dengan crawl error di Search Console.
+  - Log "[cache] ... pakai data lama" = Firestore sempat gagal -> cek Firebase Console > Usage (kuota baca).
+  - Cek cPanel > Resource Usage (CPU/memori/proses) pada jam error.
+
+Catatan:
+  - Hanya untuk Express 4 (proyek memakai ^4.19.2).
+  - Error 4xx (upload kebesaran, JSON rusak) tetap 4xx; hanya error server yang menjadi 503.
+  - Gambar isi berita: maks 5 MB, JPG/PNG/WEBP/GIF; gambar yang dihapus dari teks ikut dihapus dari Drive saat disimpan.

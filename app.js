@@ -20,6 +20,12 @@ const { setFirebaseInstances, getFirebaseInstances } = require('./config/firebas
 
 const app = express();
 
+// Cek kesehatan ringan (tanpa Firestore/sesi) - untuk monitor uptime (mis. UptimeRobot)
+// agar kapan server mati/lambat tercatat, dan bisa dicocokkan dengan laporan 5xx Search Console.
+app.get('/healthz', (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ ok: true, uptime: Math.round(process.uptime()), waktu: new Date().toISOString() });
+});
+
 // ============================================================================
 // MIDDLEWARE GLOBAL
 // ============================================================================
@@ -662,15 +668,24 @@ async function startServer() {
       if (res.headersSent) return next(err);
       // Jangan bocorkan pesan internal ke pengunjung; 503 + Retry-After memberi
       // tahu Googlebot bahwa ini sementara (tidak cepat mengeluarkan halaman dari indeks).
-      res.status(503).set('Retry-After', '300');
+      const kode = Number(err && (err.status || err.statusCode));
+      const klien = kode >= 400 && kode < 500; // kesalahan permintaan (upload kebesaran, JSON rusak, dsb.)
+      if (klien) {
+        res.status(kode);
+      } else {
+        res.status(503).set('Retry-After', '300');
+      }
+      const pesan = klien
+        ? 'Permintaan tidak dapat diproses. Periksa kembali data yang Anda kirim.'
+        : 'Terjadi gangguan sementara. Silakan coba lagi beberapa saat lagi.';
       try {
         res.render('error', {
-          title: 'Sementara Tidak Tersedia',
-          message: 'Terjadi gangguan sementara. Silakan coba lagi beberapa saat lagi.',
+          title: klien ? 'Permintaan Tidak Valid' : 'Sementara Tidak Tersedia',
+          message: pesan,
           user: req.user || null
         });
       } catch (_) {
-        res.send('Terjadi gangguan sementara. Silakan coba lagi beberapa saat lagi.');
+        res.send(pesan);
       }
     });
 

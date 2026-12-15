@@ -1,0 +1,11 @@
+# Pasang di https://polidewa.ac.id/robots.txt (situs WordPress), BUKAN di aplikasi Node.
+# Setiap domain punya robots.txt sendiri; aturan di elektronika.polidewa.ac.id
+# tidak berlaku untuk polidewa.ac.id.
+User-agent: *
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+Disallow: /wp-includes/
+Disallow: /wp-content/plugins/
+Disallow: /cgi-bin/
+
+Sitemap: https://polidewa.ac.id/sitemap_index.xml

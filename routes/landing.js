@@ -593,7 +593,7 @@ router.get('/aktivitas', async (req, res) => {
     });
   } catch (error) {
     console.error('Error memuat aktivitas:', error);
-    res.status(500).render('error', { title: 'Error', message: 'Gagal memuat aktivitas' });
+    res.set('Retry-After', '300').status(503).render('error', { title: 'Sementara Tidak Tersedia', message: 'Aktivitas sedang dimuat ulang. Silakan coba lagi sebentar lagi.', user: req.user || null });
   }
 });
 
