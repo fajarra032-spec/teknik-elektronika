@@ -45,6 +45,10 @@
       a: 'PMB Elektronika adalah penerimaan mahasiswa baru Politeknik Dewantara Palopo yang informasinya dikelola Program Studi Teknik Elektronika, untuk periode ' + periode + '. Halaman ini memuat daftar program studi, biaya pendaftaran dan SPP, informasi beasiswa, serta formulir pendaftaran online.' },
     { q: 'Apakah pendaftaran PMB Elektronika bisa dilakukan online?',
       a: 'Bisa. Isi formulir pendaftaran online di halaman ini, unggah bukti transfer biaya pendaftaran, lalu konfirmasi ke panitia PMB melalui WhatsApp ' + pmb.kontak.tampil + '.' },
+    ...(cfg.tutupTeks ? [{ q: 'Sampai kapan pendaftaran PMB Elektronika ' + periode + ' dibuka?',
+      a: cfg.sudahTutup
+        ? 'Pendaftaran PMB Elektronika ' + periode + ' ditutup pada ' + cfg.tutupTeks + '. Pantau halaman ini dan Instagram @pmbpoliteknikdewantara untuk informasi gelombang berikutnya.'
+        : 'Pendaftaran PMB Elektronika ' + periode + ' dibuka sampai ' + cfg.tutupTeks + '. Daftar sebelum tanggal tersebut melalui formulir pendaftaran online di halaman ini.' }] : []),
     { q: 'Apa saja program studi yang dibuka pada PMB Politeknik Dewantara ' + periode + '?',
       a: 'Program Diploma Tiga (A.Md.T): ' + daftarNama(pmb.d3.map(p => p.nama)) + '. Program Sarjana Terapan: ' + daftarNama(pmb.d4.map(p => p.nama + ' (' + p.gelar + ')')) + '.' },
     { q: 'Berapa biaya pendaftaran dan SPP di Politeknik Dewantara?',
@@ -442,6 +446,7 @@
                 <div class="<%= pmb.flyerUrl ? 'col-lg-7' : 'col-lg-10' %>">
                     <h1>PMB Elektronika: Penerimaan <span>Mahasiswa Baru</span></h1>
                     <div class="pmb-gel"><%= pmb.gelombang %> · Tahun Akademik <%= pmb.tahunAkademik %></div>
+                    <% if (cfg.tutupTeks) { %><div class="pmb-gel" style="margin-top:.5rem"><i class="bi bi-calendar-check me-1"></i><%= cfg.sudahTutup ? 'Pendaftaran ditutup pada' : 'Pendaftaran dibuka sampai' %> <strong><%= cfg.tutupTeks %></strong></div><% } %>
                     <p class="sub">Pilih <%= pmb.d3.length %> program Diploma Tiga atau <%= pmb.d4.length %> program Sarjana Terapan. Tersedia beasiswa bagi yang kurang mampu dan berprestasi.</p>
                     <div class="d-flex flex-wrap gap-2 justify-content-center justify-content-lg-start">
                         <a href="#pendaftaran" class="btn btn-hero btn-hero-main">Daftar Sekarang <i class="bi bi-arrow-down-circle ms-1"></i></a>
@@ -669,7 +674,7 @@
             <div class="sec-head">
                 <div class="tag">Formulir</div>
                 <h2>Pendaftaran Online</h2>
-                <p><%= pmb.gelombang %> · Tahun Akademik <%= pmb.tahunAkademik %></p>
+                <p><%= pmb.gelombang %> · Tahun Akademik <%= pmb.tahunAkademik %><% if (cfg.tutupTeks) { %> · <%= cfg.sudahTutup ? 'Ditutup' : 'Dibuka sampai' %> <%= cfg.tutupTeks %><% } %></p>
             </div>
             <div class="form-shell">
                 <div class="biaya-note mb-4">

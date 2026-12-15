@@ -12,6 +12,8 @@ File (timpa file lama yang sama, pertahankan struktur folder):
   views/admin/berita_form.ejs tombol "Sisipkan Gambar" (boleh banyak sekaligus)
   views/berita_detail.ejs     tampilan gambar di isi berita
   views/landing/pmb.ejs       H1 "PMB Elektronika", 2 FAQ baru, JSON-LD, hashtag + tombol bagikan
+  helpers/pmbSettingsHelper.js  BARU: tanggal penutupan (default 31 Desember 2026, zona WITA)
+  views/admin/pmb_pengaturan.ejs  kolom "Pendaftaran dibuka sampai" di Admin > Pengaturan PMB
   (routes/landing.js juga memuat judul/deskripsi/kata kunci /pmb yang baru)
   robots-wordpress.txt        BUKAN untuk aplikasi ini; contoh robots.txt untuk WordPress polidewa.ac.id
 
@@ -35,7 +37,7 @@ Pantau (penting - patch ini mencegah crash, bukan menghapus akar masalah):
   - Cek cPanel > Resource Usage (CPU/memori/proses) pada jam error.
 
 Catatan:
-  - Hanya untuk Express 4 (proyek memakai ^4.19.2).
+  - Cocok untuk Express 4 maupun 5 (server produksi memakai Express 5.2.1; asyncErrors.js otomatis tidak aktif di Express 5).
   - Error 4xx (upload kebesaran, JSON rusak) tetap 4xx; hanya error server yang menjadi 503.
   - Gambar isi berita: maks 5 MB, JPG/PNG/WEBP/GIF; gambar yang dihapus dari teks ikut dihapus dari Drive saat disimpan.
 
@@ -52,3 +54,16 @@ Yang menentukan peringkat dan HARUS dilakukan di luar kode:
   4. Gunakan hashtag yang sama di setiap postingan PMB (#PMBElektronika #PMBPoliteknikDewantara).
   5. Search Console: Inspeksi URL /pmb > Minta pengindeksan, kirim ulang sitemap.
   6. Tidak ada yang bisa menjamin peringkat #1; biasanya butuh beberapa minggu setelah halaman terindeks.
+
+Gelombang II sampai 31 Desember 2026
+  - Tanpa perlu mengisi apa pun, /pmb langsung menampilkan "Pendaftaran dibuka sampai 31 Desember 2026"
+    di hero, bagian formulir, FAQ baru ("Sampai kapan pendaftaran ... dibuka?"), dan deskripsi Google.
+  - Ubah kapan saja di Admin > Pengaturan PMB > "Pendaftaran dibuka sampai" (kosongkan = tanpa batas).
+  - Mulai 1 Januari 2027 (WITA) tulisan otomatis berubah menjadi "Pendaftaran ditutup pada 31 Desember 2026".
+  - Formulir TIDAK diblokir otomatis setelah tanggal tersebut (hanya penanda).
+
+PENTING (hasil log server 15 Des 2026)
+  - Versi awal asyncErrors.js memakai express/lib/router/layer yang TIDAK ADA di Express 5 -> aplikasi crash saat start.
+    Versi di paket ini sudah diperbaiki (cek versi Express, aman di 4 dan 5).
+  - package.json di repo adalah milik WA Gateway (express ^4.19.2) sedangkan package-lock.json mencatat ^5.2.1.
+    Jangan jalankan "npm install"/"npm update" sebelum package.json diselaraskan, agar Express tidak turun ke 4.

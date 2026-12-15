@@ -63,6 +63,11 @@
           <label class="pg-label" for="tahunAkademik">Tahun akademik</label>
           <input type="text" class="form-control" id="tahunAkademik" name="tahunAkademik" placeholder="2027/2028" pattern="\d{4}/\d{4}" maxlength="9" required value="<%= val('tahunAkademik', cfg.tahunAkademik) %>">
         </div>
+        <div class="col-md-6">
+          <label class="pg-label" for="tanggalTutup">Pendaftaran dibuka sampai</label>
+          <input type="date" class="form-control" id="tanggalTutup" name="tanggalTutup" value="<%= val('tanggalTutup', cfg.tanggalTutup || '') %>">
+          <div class="form-text">Tampil di hero, FAQ, dan deskripsi Google. Kosongkan bila tanpa batas waktu.</div>
+        </div>
       </div>
     </div>
 

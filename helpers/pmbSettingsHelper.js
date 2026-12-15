@@ -41,6 +41,7 @@ const cariBeasiswa = (nama) => BEASISWA.find(b => b.nama === String(nama || '').
 
 const DEFAULTS = {
   gelombang: 'Gelombang II',
+  tanggalTutup: '2026-12-31', // YYYY-MM-DD; kosong = tanpa batas
   tahunAkademik: '2027/2028',
   biayaPendaftaran: 200000,
   sppMinPersen: 50,
@@ -52,6 +53,19 @@ const DEFAULTS = {
 };
 
 const BATAS_RUPIAH = 100000000;
+
+// ---- tanggal penutupan pendaftaran (YYYY-MM-DD, zona waktu WITA / Palopo) ----
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function tanggalValid(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3];
+}
+function tglIndo(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  return m ? `${+m[3]} ${BULAN[+m[2] - 1]} ${m[1]}` : '';
+}
 const rupiah = (n) => 'Rp' + Number(n || 0).toLocaleString('id-ID');
 
 // ---------------------------------------------------------------- baca (cache 60 dtk)
@@ -81,8 +95,15 @@ async function getPmbSettings() {
   const prodi = PRODI.map(p => ({ ...p, spp: angka(sppTersimpan[p.kode], DEFAULTS.spp[p.kode], BATAS_RUPIAH) }));
   const flyerFileId = d.flyerFileId || null;
   const flyerVersion = Number(d.flyerVersion) || 0;
+  // undefined = belum pernah diatur -> pakai default; '' = admin mengosongkan (tanpa batas)
+  const tutupMentah = d.tanggalTutup === undefined ? DEFAULTS.tanggalTutup : d.tanggalTutup;
+  const tanggalTutup = tanggalValid(tutupMentah) ? tutupMentah : null;
+  const sudahTutup = tanggalTutup ? Date.now() > new Date(tanggalTutup + 'T23:59:59+08:00').getTime() : false;
   return {
     gelombang: String(d.gelombang || DEFAULTS.gelombang),
+    tanggalTutup,
+    tutupTeks: tglIndo(tanggalTutup),
+    sudahTutup,
     tahunAkademik: String(d.tahunAkademik || DEFAULTS.tahunAkademik),
     biayaPendaftaran: angka(d.biayaPendaftaran, DEFAULTS.biayaPendaftaran, BATAS_RUPIAH),
     sppMinPersen: angka(d.sppMinPersen, DEFAULTS.sppMinPersen, 100),
@@ -115,13 +136,16 @@ function validasiInput(body) {
   const persen = int(body.sppMinPersen);
   if (!Number.isFinite(persen) || persen > 100) return { error: 'Minimal SPP harus 0-100%.' };
 
+  const tutup = String(body.tanggalTutup == null ? '' : body.tanggalTutup).trim();
+  if (tutup && !tanggalValid(tutup)) return { error: 'Tanggal penutupan tidak valid.' };
+
   const spp = {};
   for (const p of PRODI) {
     const n = int(body['spp_' + p.kode]);
     if (!Number.isFinite(n) || n < 1 || n > BATAS_RUPIAH) return { error: `SPP ${p.nama} tidak valid.` };
     spp[p.kode] = n;
   }
-  return { data: { gelombang, tahunAkademik: tahun, biayaPendaftaran: biaya, sppMinPersen: persen, spp } };
+  return { data: { gelombang, tahunAkademik: tahun, tanggalTutup: tutup, biayaPendaftaran: biaya, sppMinPersen: persen, spp } };
 }
 
 async function simpanPengaturan(data, oleh) {
