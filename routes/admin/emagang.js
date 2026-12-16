@@ -12,8 +12,7 @@ const { db } = require('../../config/firebaseAdmin');
 const { getAllMahasiswa } = require('../../helpers/cache');
 const { filterEnrollmentDocsAktif } = require('../../helpers/statusMahasiswaHelper');
 const { invalidateProgressMagangHarian } = require('../../helpers/magangHelper');
-const { ITEM_NILAI_DOSEN, ITEM_PENDAMPING_LAPANGAN, daftarKategori, hitungRincian, getNilaiMagang, getNilaiDosenEfektif, savePenilaianDosenOlehAdmin, savePenilaianPendampingLapangan, hitungNilaiAkhirMagang, kunciNilaiMagangKeGrades } = require('../../helpers/nilaiMagangHelper');
-const { getBypassMagang, setBypassSeminar, setBypassLaporan } = require('../../helpers/bypassMagangHelper');
+const { ITEM_PENDAMPING_LAPANGAN, daftarKategori, hitungRincian, getNilaiMagang, getNilaiDosenEfektif, savePenilaianPendampingLapangan, hitungNilaiAkhirMagang, kunciNilaiMagangKeGrades } = require('../../helpers/nilaiMagangHelper');
 const { buildFormPenilaianData } = require('../../helpers/formPenilaianMagangHelper');
 const {
   lockMagangPeriod,
@@ -506,13 +505,9 @@ router.get('/mahasiswa/:userId', async (req, res) => {
         nilaiLapanganItemsForm: itemsLapangan,
         nilaiDosenEfektif: getNilaiDosenEfektif(nilaiMagang),
         rincianLapangan: hitungRincian(itemsLapangan, ITEM_PENDAMPING_LAPANGAN),
-        rincianDosen: hitungRincian(nilaiMagang.nilaiDosenItems, ITEM_NILAI_DOSEN),
         hasil: hitungNilaiAkhirMagang(nilaiMagang)
       };
     }
-
-    // Status bypass admin (pengajuan seminar & upload Laporan 1-3) - 1 read.
-    const bypassMagang = await getBypassMagang(userId);
 
     res.render('admin/emagang_mahasiswa', {
       durasiMagangBulan: DURASI_MAGANG_BULAN,
@@ -529,9 +524,6 @@ router.get('/mahasiswa/:userId', async (req, res) => {
       nilaiMagangInfo,
       ITEM_PENDAMPING_LAPANGAN,
       KATEGORI_PENDAMPING: daftarKategori(ITEM_PENDAMPING_LAPANGAN),
-      ITEM_NILAI_DOSEN,
-      KATEGORI_DOSEN: daftarKategori(ITEM_NILAI_DOSEN),
-      bypassMagang,
       user: req.user
     });
   } catch (error) {
@@ -853,104 +845,6 @@ router.post('/mahasiswa/:userId/nilai-lapangan', async (req, res) => {
 });
 
 /**
- * POST /admin/emagang/mahasiswa/:userId/nilai-dosen-admin
- * Admin menginput Penilaian Dosen Pembimbing (Dosen PA) MEWAKILI dosen, dari
- * form kertas yang sudah ditandatangani Dosen PA - 18 indikator, lihat
- * ITEM_NILAI_DOSEN. Tidak butuh logbook dikunci / laporan di-ACC (itu syarat
- * jalur dosen online). Ditolak kalau nilai periode ini sudah dikunci ke KHS,
- * supaya nilai di KHS tidak berbeda dengan nilai di form.
- */
-router.post('/mahasiswa/:userId/nilai-dosen-admin', async (req, res) => {
-  const { userId } = req.params;
-  const kembali = `/admin/emagang/mahasiswa/${encodeURIComponent(userId)}?periodId=${encodeURIComponent(req.body.periodId || '')}`;
-  try {
-    const { pdkId } = req.body;
-    if (!pdkId) {
-      req.session.error = 'Pilih periode magang (PDK) dulu';
-      return res.redirect(kembali);
-    }
-
-    const periods = await getMagangPeriods(userId);
-    if (periods.some(p => p.pdkId === pdkId && p.status === 'completed')) {
-      req.session.error = 'Nilai periode ini sudah dikunci ke KHS - tidak bisa diubah dari sini.';
-      return res.redirect(kembali);
-    }
-
-    const itemScores = {};
-    for (const it of ITEM_NILAI_DOSEN) {
-      const v = req.body.item ? req.body.item[it.key] : undefined;
-      const angka = parseFloat(v);
-      if (v === undefined || v === '' || isNaN(angka) || angka < 0 || angka > 100) {
-        req.session.error = `Isi semua ${ITEM_NILAI_DOSEN.length} indikator dengan angka 0-100 (indikator "${it.label}" belum valid).`;
-        return res.redirect(kembali);
-      }
-      itemScores[it.key] = angka;
-    }
-
-    await savePenilaianDosenOlehAdmin(userId, pdkId, itemScores, req.user.id, req.body.catatan);
-    req.session.success = 'Penilaian Dosen Pembimbing (diinput Admin) berhasil disimpan';
-    res.redirect(kembali);
-  } catch (error) {
-    console.error('Error menyimpan Penilaian Dosen Pembimbing oleh admin:', error);
-    req.session.error = 'Gagal menyimpan Penilaian Dosen Pembimbing: ' + error.message;
-    res.redirect(kembali);
-  }
-});
-
-/**
- * POST /admin/emagang/mahasiswa/:userId/bypass-seminar
- * Body: aktif ('1' = buka, selain itu = cabut), alasan (opsional), periodId (untuk redirect).
- * Tombol bypass: mahasiswa bisa mengajukan jadwal seminar tanpa menunggu syarat
- * Magang 1-3 selesai & 3 laporan di-ACC.
- */
-router.post('/mahasiswa/:userId/bypass-seminar', async (req, res) => {
-  const { userId } = req.params;
-  const kembali = `/admin/emagang/mahasiswa/${encodeURIComponent(userId)}?periodId=${encodeURIComponent(req.body.periodId || '')}`;
-  try {
-    const aktif = req.body.aktif === '1';
-    await setBypassSeminar(userId, aktif, req.user, req.body.alasan);
-    if (aktif) magangNotif.aksesDibukaAdmin(db, { mahasiswaId: userId, jenis: 'seminar' });
-    req.session.success = aktif
-      ? 'Bypass dibuka: mahasiswa kini bisa mengajukan jadwal seminar.'
-      : 'Bypass pengajuan seminar dicabut.';
-    res.redirect(kembali);
-  } catch (error) {
-    console.error('Error bypass seminar:', error);
-    req.session.error = 'Gagal mengubah bypass seminar: ' + error.message;
-    res.redirect(kembali);
-  }
-});
-
-/**
- * POST /admin/emagang/mahasiswa/:userId/bypass-laporan
- * Body: laporanKe (1-3), aktif ('1' = buka, selain itu = cabut), alasan, periodId.
- * Tombol bypass: mahasiswa bisa mengunggah Laporan Magang ke-N walau nilai
- * magang periode itu belum lengkap.
- */
-router.post('/mahasiswa/:userId/bypass-laporan', async (req, res) => {
-  const { userId } = req.params;
-  const kembali = `/admin/emagang/mahasiswa/${encodeURIComponent(userId)}?periodId=${encodeURIComponent(req.body.periodId || '')}`;
-  try {
-    const ke = parseInt(req.body.laporanKe, 10);
-    if (![1, 2, 3].includes(ke)) {
-      req.session.error = 'Nomor laporan tidak valid';
-      return res.redirect(kembali);
-    }
-    const aktif = req.body.aktif === '1';
-    await setBypassLaporan(userId, ke, aktif, req.user, req.body.alasan);
-    if (aktif) magangNotif.aksesDibukaAdmin(db, { mahasiswaId: userId, jenis: 'laporan', laporanKe: ke });
-    req.session.success = aktif
-      ? `Bypass dibuka: mahasiswa kini bisa mengunggah Laporan Magang ${ke}.`
-      : `Bypass upload Laporan Magang ${ke} dicabut.`;
-    res.redirect(kembali);
-  } catch (error) {
-    console.error('Error bypass laporan:', error);
-    req.session.error = 'Gagal mengubah bypass laporan: ' + error.message;
-    res.redirect(kembali);
-  }
-});
-
-/**
  * GET /admin/emagang/print-penilaian/:userId?periodId=&jenis=dosen|lapangan
  * Cetak FORM PENILAIAN MAGANG INDUSTRI (format resmi) - jenis `dosen` (diisi
  * Dosen Pembimbing) atau `lapangan` (diisi Pendamping Lapangan di IDUKA).
@@ -1191,6 +1085,183 @@ router.post('/mahasiswa/:userId/setujui-semua', async (req, res) => {
     console.error('Error setujui semua logbook (admin):', error);
     req.session.error = 'Gagal menyetujui semua logbook';
     res.redirect('back');
+  }
+});
+
+// ============================================================================
+// CETAK REKAP MAGANG - "Sementara Magang" & "Selesai Magang"
+// ============================================================================
+// GET /admin/emagang/cetak-rekap[?search=...&angkatan=...]
+// Membangun ulang daftar mahasiswa PDK (logika sama seperti router.get('/')
+// di atas) lalu memisahkannya jadi dua kelompok untuk dicetak:
+//   - sementara : statusMagang === 'aktif'   (periode magang masih active/locked)
+//   - selesai   : statusMagang === 'selesai' (tidak ada periode aktif, ada yang completed)
+// Mahasiswa berstatus 'krs' (belum mulai magang) TIDAK disertakan karena
+// rekap ini khusus untuk yang sedang/sudah menjalani magang.
+router.get('/cetak-rekap', async (req, res) => {
+  try {
+    clearCache();
+    const { search, angkatan } = req.query;
+
+    const pdkMkSnapshot = await db.collection('mataKuliah').where('isPDK', '==', true).get();
+    const pdkMkIds = pdkMkSnapshot.docs.map(doc => doc.id);
+    const mkMap = new Map();
+    pdkMkSnapshot.docs.forEach(doc => mkMap.set(doc.id, doc.data()));
+
+    const renderKosong = () => res.render('admin/emagang_cetak_rekap', {
+      title: 'Cetak Rekap Magang',
+      sementara: [],
+      selesai: [],
+      filters: { search: search || '', angkatan: angkatan || '' },
+      dicetakOleh: req.user,
+      tanggalCetak: formatDate(new Date().toISOString())
+    });
+
+    if (pdkMkIds.length === 0) return renderKosong();
+
+    function chunkArray(arr, size) {
+      const chunks = [];
+      for (let i = 0; i < arr.length; i += size) chunks.push(arr.slice(i, i + size));
+      return chunks;
+    }
+    const enrollmentDocsAll = [];
+    for (const chunk of chunkArray(pdkMkIds, 10)) {
+      const snap = await db.collection('enrollment')
+        .where('mkId', 'in', chunk)
+        .where('status', '==', 'active')
+        .get();
+      enrollmentDocsAll.push(...snap.docs);
+    }
+
+    const userPdkMap = new Map();
+    const enrollmentDocsAktif = await filterEnrollmentDocsAktif(db, enrollmentDocsAll);
+    for (const doc of enrollmentDocsAktif) {
+      const enrollment = doc.data();
+      const userId = enrollment.userId;
+      const mk = mkMap.get(enrollment.mkId);
+      if (mk && mk.isPDK === true) {
+        if (!userPdkMap.has(userId)) userPdkMap.set(userId, { pdks: [], mahasiswaData: null });
+        userPdkMap.get(userId).pdks.push({
+          id: enrollment.mkId,
+          kode: mk.kode,
+          nama: mk.nama,
+          urutan: mk.urutanPDK,
+          semester: enrollment.semester
+        });
+      }
+    }
+
+    const userIds = Array.from(userPdkMap.keys());
+    const mahasiswaDocs = userIds.length > 0
+      ? await db.getAll(...userIds.map(id => db.collection('users').doc(id)))
+      : [];
+    const mahasiswaMap = new Map();
+    mahasiswaDocs.forEach((doc, idx) => {
+      if (doc.exists && doc.data().role === 'mahasiswa') {
+        mahasiswaMap.set(userIds[idx], { id: doc.id, ...doc.data() });
+      } else {
+        userPdkMap.delete(userIds[idx]);
+      }
+    });
+
+    let mahasiswaList = [];
+    for (const [userId, data] of userPdkMap) {
+      const mhs = mahasiswaMap.get(userId);
+      if (!mhs) continue;
+      data.pdks.sort((a, b) => (a.urutan || 0) - (b.urutan || 0));
+      mahasiswaList.push({
+        ...mhs,
+        enrolledPdks: data.pdks,
+        pdkKodes: data.pdks.map(p => p.kode).join(', '),
+        pdkUrutans: data.pdks.map(p => `PDK ${p.urutan}`).join(', ')
+      });
+    }
+
+    if (search) {
+      const searchLower = search.toLowerCase();
+      mahasiswaList = mahasiswaList.filter(m =>
+        m.nama.toLowerCase().includes(searchLower) || (m.nim && m.nim.includes(search)));
+    }
+    if (angkatan) {
+      mahasiswaList = mahasiswaList.filter(m => {
+        const nimAngkatan = m.nim ? '20' + m.nim.substring(0, 2) : '';
+        return nimAngkatan === angkatan;
+      });
+    }
+    mahasiswaList.sort((a, b) => a.nama.localeCompare(b.nama));
+
+    if (mahasiswaList.length === 0) return renderKosong();
+
+    // Kategori status magang (logika sama dengan router.get('/') di atas)
+    const periodePerMhs = await ambilPeriodePerMahasiswa(db, mahasiswaList.map(m => m.id));
+    const hariIniKat = hariIniWITA();
+    mahasiswaList.forEach((m) => {
+      const semuaP = (periodePerMhs.get(m.id) || []).filter(p => p.status !== 'cancelled');
+      const aktifP = semuaP.filter(p => p.status === 'active' || p.status === 'locked');
+      const selesaiP = semuaP.filter(p => p.status === 'completed');
+      m.statusMagang = aktifP.length ? 'aktif' : (selesaiP.length ? 'selesai' : 'krs');
+      const tampil = aktifP.length ? pilihPeriodeDefault(aktifP, hariIniKat)
+        : (selesaiP.length ? pilihPeriodeDefault(selesaiP, hariIniKat) : null);
+      m.periodeInfo = tampil ? {
+        pdkNama: tampil.pdkNama || '',
+        tanggalMulai: tampil.tanggalMulai || '',
+        tanggalSelesai: tampil.tanggalSelesai || '',
+        perusahaan: (tampil.perusahaan && tampil.perusahaan.nama) || '',
+        berakhir: aktifP.length > 0 && periodeSudahBerakhir(tampil, hariIniKat)
+      } : null;
+      m.jumlahPeriodeSelesai = selesaiP.length;
+    });
+
+    // Hanya mahasiswa yang sedang/sudah magang yang relevan untuk rekap cetak ini
+    const relevan = mahasiswaList.filter(m => m.statusMagang === 'aktif' || m.statusMagang === 'selesai');
+
+    // Dosen PA / pembimbing magang, diambil paralel hanya untuk mahasiswa relevan
+    await Promise.all(relevan.map(async (m) => {
+      const bimbingan = await getBimbingan(m.id);
+      m.pembimbingNama = bimbingan ? bimbingan.pembimbingNama : '-';
+    }));
+
+    const sementara = relevan
+      .filter(m => m.statusMagang === 'aktif')
+      .sort((a, b) => a.nama.localeCompare(b.nama))
+      .map((m, idx) => ({
+        no: idx + 1,
+        nama: m.nama,
+        nim: m.nim || '-',
+        pdk: m.periodeInfo ? m.periodeInfo.pdkNama : (m.pdkKodes || '-'),
+        perusahaan: m.periodeInfo ? (m.periodeInfo.perusahaan || '-') : '-',
+        tanggalMulai: m.periodeInfo ? formatDate(m.periodeInfo.tanggalMulai) : '-',
+        tanggalSelesai: m.periodeInfo ? formatDate(m.periodeInfo.tanggalSelesai) : '-',
+        pembimbing: m.pembimbingNama,
+        berakhir: m.periodeInfo ? !!m.periodeInfo.berakhir : false
+      }));
+
+    const selesai = relevan
+      .filter(m => m.statusMagang === 'selesai')
+      .sort((a, b) => a.nama.localeCompare(b.nama))
+      .map((m, idx) => ({
+        no: idx + 1,
+        nama: m.nama,
+        nim: m.nim || '-',
+        pdk: m.periodeInfo ? m.periodeInfo.pdkNama : (m.pdkKodes || '-'),
+        perusahaan: m.periodeInfo ? (m.periodeInfo.perusahaan || '-') : '-',
+        tanggalMulai: m.periodeInfo ? formatDate(m.periodeInfo.tanggalMulai) : '-',
+        tanggalSelesai: m.periodeInfo ? formatDate(m.periodeInfo.tanggalSelesai) : '-',
+        pembimbing: m.pembimbingNama,
+        jumlahPeriodeSelesai: m.jumlahPeriodeSelesai || 0
+      }));
+
+    res.render('admin/emagang_cetak_rekap', {
+      title: 'Cetak Rekap Magang',
+      sementara,
+      selesai,
+      filters: { search: search || '', angkatan: angkatan || '' },
+      dicetakOleh: req.user,
+      tanggalCetak: formatDate(new Date().toISOString())
+    });
+  } catch (error) {
+    console.error('Error cetak rekap emagang:', error);
+    res.status(500).send('Gagal memuat rekap cetak magang');
   }
 });
 
