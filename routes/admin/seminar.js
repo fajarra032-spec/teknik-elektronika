@@ -8,7 +8,13 @@ const router = express.Router();
 const { verifyToken, isAdmin } = require('../../middleware/auth');
 const { db } = require('../../config/firebaseAdmin');
 const { createNotification } = require('../../helpers/notificationHelper');
-const { pecahTanggal, tanggalPanjang } = require('../../helpers/penyelesaianStudiHelper');
+const fs = require('fs');
+const path = require('path');
+const {
+  pecahTanggal, tanggalPanjang,
+  DOKUMEN, bangunDataBerkas, namaBerkas
+} = require('../../helpers/penyelesaianStudiHelper');
+const { getPembimbingMahasiswa } = require('../../helpers/pembimbingHelper');
 const { redirectPesan, pesanDariQuery, hariIni } = require('../../helpers/peminjamanAlatHelper');
 
 router.use(verifyToken);
@@ -271,6 +277,89 @@ router.post('/:id/reject', async (req, res) => {
       title: 'Error',
       message: 'Gagal menolak seminar'
     });
+  }
+});
+
+// ============================================================================
+// BERKAS PENYELESAIAN STUDI (dilihat admin)
+// Dokumen yang sama dengan yang diunduh mahasiswa di menu Penyelesaian Studi:
+//   formulir, surat-permohonan (Surat Permohonan Ujian Magang), berita-acara.
+// Dibuka dari panel "Berkas Penyelesaian Studi" di halaman detail seminar.
+// Surat Permohonan & Berita Acara baru tersedia setelah seminar dijadwalkan
+// (status approved), sama seperti aturan di sisi mahasiswa.
+// ============================================================================
+
+const kopCache = {};
+function kopDataUri(jenis) {
+  if (kopCache[jenis] !== undefined) return kopCache[jenis];
+  const dir = path.join(__dirname, '../../templates/penyelesaian-studi');
+  for (const [ext, mime] of [['png', 'image/png'], ['jpeg', 'image/jpeg']]) {
+    const file = path.join(dir, `kop-${jenis}.${ext}`);
+    if (fs.existsSync(file)) {
+      return (kopCache[jenis] = `data:${mime};base64,${fs.readFileSync(file).toString('base64')}`);
+    }
+  }
+  return (kopCache[jenis] = '');
+}
+
+async function siapkanDokumenAdmin(req, res) {
+  const { id, jenis } = req.params;
+  if (!DOKUMEN[jenis]) { res.status(404).send('Jenis dokumen tidak ditemukan'); return null; }
+
+  const doc = await db.collection('permohonanMagang').doc(id).get();
+  if (!doc.exists) { res.status(404).send('Pengajuan seminar tidak ditemukan'); return null; }
+  const pengajuan = { id: doc.id, ...doc.data() };
+
+  if (DOKUMEN[jenis].butuhJadwal && pengajuan.status !== 'approved') {
+    res.status(403).send('Dokumen ini baru tersedia setelah seminar disetujui dan dijadwalkan.');
+    return null;
+  }
+
+  const userDoc = await db.collection('users').doc(pengajuan.userId).get();
+  const user = userDoc.exists
+    ? { id: userDoc.id, ...userDoc.data() }
+    : { id: pengajuan.userId, nama: pengajuan.nama, nim: pengajuan.nim };
+  const pembimbing = await getPembimbingMahasiswa(user);
+  return { pengajuan, user, data: bangunDataBerkas({ user, pengajuan, pembimbing }) };
+}
+
+// Tampilan siap cetak / simpan PDF
+router.get('/:id/dokumen/:jenis/cetak', async (req, res) => {
+  try {
+    const hasil = await siapkanDokumenAdmin(req, res);
+    if (!hasil) return;
+    const { id, jenis } = req.params;
+    res.render('mahasiswa/penyelesaian/cetak_' + jenis.replace(/-/g, '_'), {
+      title: DOKUMEN[jenis].judul,
+      user: hasil.user,
+      d: hasil.data,
+      kop: kopDataUri(jenis),
+      judulDokumen: DOKUMEN[jenis].judul,
+      urlWord: `/admin/seminar/${id}/dokumen/${jenis}/word`,
+      urlKembali: `/admin/seminar/${id}`
+    });
+  } catch (error) {
+    console.error('Error cetak dokumen seminar (admin):', error);
+    res.status(500).send('Gagal menyiapkan dokumen');
+  }
+});
+
+// Unduh Word (.docx)
+router.get('/:id/dokumen/:jenis/word', async (req, res) => {
+  try {
+    const hasil = await siapkanDokumenAdmin(req, res);
+    if (!hasil) return;
+    const { jenis } = req.params;
+    const { buatDokumenWord } = require('../../helpers/penyelesaianStudiDocx');
+    const buffer = await buatDokumenWord(jenis, hasil.data);
+    const nama = namaBerkas(jenis, hasil.data) + '.docx';
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    res.setHeader('Content-Disposition', `attachment; filename="${nama}"; filename*=UTF-8''${encodeURIComponent(nama)}`);
+    res.setHeader('Content-Length', buffer.length);
+    res.send(buffer);
+  } catch (error) {
+    console.error('Error unduh Word dokumen seminar (admin):', error);
+    res.status(500).send('Gagal membuat berkas Word: ' + error.message);
   }
 });
 
