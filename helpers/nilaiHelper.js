@@ -393,6 +393,40 @@ function nilaiKeHuruf(nilai) {
  *   yudisium). Halaman admin & mahasiswa tidak mengisinya -> selalu baca langsung.
  * @returns {Promise<{items: Array, totalSKS: number, ipk: string, perSemester: Array}>}
  */
+/**
+ * Urutan Praktik Dunia Kerja (PDK): 1, 2, 3. Bukan PDK -> null.
+ * Dikenali dari kode (WP2021/WP2022/WP2023) atau dari nama
+ * ("Praktik/Praktek Dunia Kerja I/II/III/1/2/3" atau "PDK 1/2/3").
+ */
+function urutanPdk(item) {
+  const kode = String(item.kodeMk || '').toUpperCase().trim();
+  const mKode = kode.match(/^WP202([1-3])$/);
+  if (mKode) return parseInt(mKode[1], 10);
+  const nama = String(item.namaMk || '').toLowerCase();
+  const mNama = nama.match(/(?:prakt(?:i|e)k\s+dunia\s+kerja|\bpdk)\s*[-:]?\s*(iii|ii|i|1|2|3)\b/);
+  if (mNama) {
+    const peta = { i: 1, ii: 2, iii: 3, '1': 1, '2': 2, '3': 3 };
+    return peta[mNama[1]];
+  }
+  return null;
+}
+
+/**
+ * Pembanding transkrip/KHS: urut semester dulu; di dalam semester yang sama,
+ * mata kuliah biasa tetap di posisi semula (sort stabil), lalu PDK 1 -> 2 -> 3
+ * ditaruh berurutan di bagian akhir semester itu.
+ */
+function bandingkanItemTranskrip(a, b) {
+  const bySemester = bandingkanLabelPeriode(a.semester, b.semester);
+  if (bySemester !== 0) return bySemester;
+  const pa = urutanPdk(a);
+  const pb = urutanPdk(b);
+  if (pa === null && pb === null) return 0;
+  if (pa === null) return -1;
+  if (pb === null) return 1;
+  return pa - pb;
+}
+
 const transkripPublikCache = new Map(); // mahasiswaId -> { at, value }
 
 async function getTranskripMahasiswa(mahasiswaId, opsi = {}) {
@@ -494,7 +528,7 @@ async function getTranskripMahasiswa(mahasiswaId, opsi = {}) {
     });
   });
 
-  items.sort((a, b) => bandingkanLabelPeriode(a.semester, b.semester));
+  items.sort(bandingkanItemTranskrip);
 
   let totalSKSDihitung = 0;
   let totalBobotNilai = 0;
