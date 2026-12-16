@@ -29,6 +29,7 @@ const { getPembimbingMahasiswa: getPembimbingDosenPa } = require('../../helpers/
 const { getKonsultasiByPeriod, mingguDisetujui, normalisasiNoWa } = require('../../helpers/konsultasiLogbookHelper');
 const { getNamaPerusahaanMagang, formatJudulLaporan, buildJudulLaporan, namaFileDariJudul } = require('../../helpers/laporanJudulHelper');
 const { getPeriodePerNomor } = require('../../helpers/laporanPdkHelper');
+const { getBypassMagang, cekSyaratUploadLaporan } = require('../../helpers/bypassMagangHelper');
 const { hariIniWITA, pilihPeriodeDefault, rentangLogbookPeriode, terapkanRentang, dalamRentang, ambilPeriodePerMahasiswa, statistikLogbookPeriode } = require('../../helpers/periodeMagangHelper');
 const { logbookHariIniTerisi } = require('../../helpers/logbookNotifHelper');
 const magangNotif = require('../../helpers/magangNotifHelper');
@@ -1156,12 +1157,25 @@ router.get('/laporan', async (req, res) => {
       judulMap[i] = formatJudulLaporan(i, nama ? String(nama).trim() : '');
     });
 
+    // Gerbang upload: laporan baru hanya boleh diunggah kalau nilai magang periodenya
+    // lengkap atau dibuka admin (bypass). Hanya dihitung untuk laporan yang BELUM ada
+    // (unggah ulang/revisi tidak digerbangi) supaya hemat pembacaan Firestore.
+    const belumAdaLaporan = laporanList.filter(l => !l.exists).map(l => l.ke);
+    const syaratUpload = {};
+    if (belumAdaLaporan.length) {
+      const bypass = await getBypassMagang(userId);
+      await Promise.all(belumAdaLaporan.map(async (ke) => {
+        syaratUpload[ke] = await cekSyaratUploadLaporan(userId, ke, periodePerNomor[ke], bypass);
+      }));
+    }
+
     res.render('mahasiswa/magang/laporan', {
       title: 'Laporan Magang',
       user: req.user,
       laporanList,
       judulMap,
       periodePerNomor,
+      syaratUpload,
       pembimbing
     });
   } catch (error) {
@@ -1201,6 +1215,16 @@ router.post('/laporan/upload', upload.single('file'), async (req, res) => {
     const dataLama = laporanLama.exists ? laporanLama.data() : null;
     if (dataLama && dataLama.status === 'approved') {
       return res.status(400).send(`Laporan ${ke} sudah di-ACC dosen dan tidak bisa diunggah ulang. Hubungi dosen pembimbing bila perlu revisi.`);
+    }
+
+    // Gerbang upload PERTAMA: nilai magang periode ini harus lengkap, atau admin membuka bypass.
+    // (Unggah ulang/revisi laporan yang sudah ada tidak digerbangi.)
+    if (!dataLama) {
+      const bypass = await getBypassMagang(userId);
+      const syarat = await cekSyaratUploadLaporan(userId, ke, periodeLaporan, bypass);
+      if (!syarat.boleh) {
+        return res.status(403).send(`Laporan ${ke} belum bisa diunggah. Yang masih kurang: ${syarat.kurang.join('; ')}. Hubungi admin bila perlu dibukakan akses.`);
+      }
     }
 
     const currentSemester = getCurrentAcademicSemester().label;

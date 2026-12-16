@@ -12,7 +12,8 @@ const { db } = require('../../config/firebaseAdmin');
 const { getAllMahasiswa } = require('../../helpers/cache');
 const { filterEnrollmentDocsAktif } = require('../../helpers/statusMahasiswaHelper');
 const { invalidateProgressMagangHarian } = require('../../helpers/magangHelper');
-const { ITEM_PENDAMPING_LAPANGAN, daftarKategori, hitungRincian, getNilaiMagang, getNilaiDosenEfektif, savePenilaianPendampingLapangan, hitungNilaiAkhirMagang, kunciNilaiMagangKeGrades } = require('../../helpers/nilaiMagangHelper');
+const { ITEM_NILAI_DOSEN, ITEM_PENDAMPING_LAPANGAN, daftarKategori, hitungRincian, getNilaiMagang, getNilaiDosenEfektif, savePenilaianDosenOlehAdmin, savePenilaianPendampingLapangan, hitungNilaiAkhirMagang, kunciNilaiMagangKeGrades } = require('../../helpers/nilaiMagangHelper');
+const { getBypassMagang, setBypassSeminar, setBypassLaporan } = require('../../helpers/bypassMagangHelper');
 const { buildFormPenilaianData } = require('../../helpers/formPenilaianMagangHelper');
 const {
   lockMagangPeriod,
@@ -505,9 +506,13 @@ router.get('/mahasiswa/:userId', async (req, res) => {
         nilaiLapanganItemsForm: itemsLapangan,
         nilaiDosenEfektif: getNilaiDosenEfektif(nilaiMagang),
         rincianLapangan: hitungRincian(itemsLapangan, ITEM_PENDAMPING_LAPANGAN),
+        rincianDosen: hitungRincian(nilaiMagang.nilaiDosenItems, ITEM_NILAI_DOSEN),
         hasil: hitungNilaiAkhirMagang(nilaiMagang)
       };
     }
+
+    // Status bypass admin (pengajuan seminar & upload Laporan 1-3) - 1 read.
+    const bypassMagang = await getBypassMagang(userId);
 
     res.render('admin/emagang_mahasiswa', {
       durasiMagangBulan: DURASI_MAGANG_BULAN,
@@ -524,6 +529,9 @@ router.get('/mahasiswa/:userId', async (req, res) => {
       nilaiMagangInfo,
       ITEM_PENDAMPING_LAPANGAN,
       KATEGORI_PENDAMPING: daftarKategori(ITEM_PENDAMPING_LAPANGAN),
+      ITEM_NILAI_DOSEN,
+      KATEGORI_DOSEN: daftarKategori(ITEM_NILAI_DOSEN),
+      bypassMagang,
       user: req.user
     });
   } catch (error) {
@@ -841,6 +849,104 @@ router.post('/mahasiswa/:userId/nilai-lapangan', async (req, res) => {
     console.error('Error menyimpan Nilai Pendamping Lapangan:', error);
     req.session.error = 'Gagal menyimpan Nilai Pendamping Lapangan: ' + error.message;
     res.redirect('back');
+  }
+});
+
+/**
+ * POST /admin/emagang/mahasiswa/:userId/nilai-dosen-admin
+ * Admin menginput Penilaian Dosen Pembimbing (Dosen PA) MEWAKILI dosen, dari
+ * form kertas yang sudah ditandatangani Dosen PA - 18 indikator, lihat
+ * ITEM_NILAI_DOSEN. Tidak butuh logbook dikunci / laporan di-ACC (itu syarat
+ * jalur dosen online). Ditolak kalau nilai periode ini sudah dikunci ke KHS,
+ * supaya nilai di KHS tidak berbeda dengan nilai di form.
+ */
+router.post('/mahasiswa/:userId/nilai-dosen-admin', async (req, res) => {
+  const { userId } = req.params;
+  const kembali = `/admin/emagang/mahasiswa/${encodeURIComponent(userId)}?periodId=${encodeURIComponent(req.body.periodId || '')}`;
+  try {
+    const { pdkId } = req.body;
+    if (!pdkId) {
+      req.session.error = 'Pilih periode magang (PDK) dulu';
+      return res.redirect(kembali);
+    }
+
+    const periods = await getMagangPeriods(userId);
+    if (periods.some(p => p.pdkId === pdkId && p.status === 'completed')) {
+      req.session.error = 'Nilai periode ini sudah dikunci ke KHS - tidak bisa diubah dari sini.';
+      return res.redirect(kembali);
+    }
+
+    const itemScores = {};
+    for (const it of ITEM_NILAI_DOSEN) {
+      const v = req.body.item ? req.body.item[it.key] : undefined;
+      const angka = parseFloat(v);
+      if (v === undefined || v === '' || isNaN(angka) || angka < 0 || angka > 100) {
+        req.session.error = `Isi semua ${ITEM_NILAI_DOSEN.length} indikator dengan angka 0-100 (indikator "${it.label}" belum valid).`;
+        return res.redirect(kembali);
+      }
+      itemScores[it.key] = angka;
+    }
+
+    await savePenilaianDosenOlehAdmin(userId, pdkId, itemScores, req.user.id, req.body.catatan);
+    req.session.success = 'Penilaian Dosen Pembimbing (diinput Admin) berhasil disimpan';
+    res.redirect(kembali);
+  } catch (error) {
+    console.error('Error menyimpan Penilaian Dosen Pembimbing oleh admin:', error);
+    req.session.error = 'Gagal menyimpan Penilaian Dosen Pembimbing: ' + error.message;
+    res.redirect(kembali);
+  }
+});
+
+/**
+ * POST /admin/emagang/mahasiswa/:userId/bypass-seminar
+ * Body: aktif ('1' = buka, selain itu = cabut), alasan (opsional), periodId (untuk redirect).
+ * Tombol bypass: mahasiswa bisa mengajukan jadwal seminar tanpa menunggu syarat
+ * Magang 1-3 selesai & 3 laporan di-ACC.
+ */
+router.post('/mahasiswa/:userId/bypass-seminar', async (req, res) => {
+  const { userId } = req.params;
+  const kembali = `/admin/emagang/mahasiswa/${encodeURIComponent(userId)}?periodId=${encodeURIComponent(req.body.periodId || '')}`;
+  try {
+    const aktif = req.body.aktif === '1';
+    await setBypassSeminar(userId, aktif, req.user, req.body.alasan);
+    if (aktif) magangNotif.aksesDibukaAdmin(db, { mahasiswaId: userId, jenis: 'seminar' });
+    req.session.success = aktif
+      ? 'Bypass dibuka: mahasiswa kini bisa mengajukan jadwal seminar.'
+      : 'Bypass pengajuan seminar dicabut.';
+    res.redirect(kembali);
+  } catch (error) {
+    console.error('Error bypass seminar:', error);
+    req.session.error = 'Gagal mengubah bypass seminar: ' + error.message;
+    res.redirect(kembali);
+  }
+});
+
+/**
+ * POST /admin/emagang/mahasiswa/:userId/bypass-laporan
+ * Body: laporanKe (1-3), aktif ('1' = buka, selain itu = cabut), alasan, periodId.
+ * Tombol bypass: mahasiswa bisa mengunggah Laporan Magang ke-N walau nilai
+ * magang periode itu belum lengkap.
+ */
+router.post('/mahasiswa/:userId/bypass-laporan', async (req, res) => {
+  const { userId } = req.params;
+  const kembali = `/admin/emagang/mahasiswa/${encodeURIComponent(userId)}?periodId=${encodeURIComponent(req.body.periodId || '')}`;
+  try {
+    const ke = parseInt(req.body.laporanKe, 10);
+    if (![1, 2, 3].includes(ke)) {
+      req.session.error = 'Nomor laporan tidak valid';
+      return res.redirect(kembali);
+    }
+    const aktif = req.body.aktif === '1';
+    await setBypassLaporan(userId, ke, aktif, req.user, req.body.alasan);
+    if (aktif) magangNotif.aksesDibukaAdmin(db, { mahasiswaId: userId, jenis: 'laporan', laporanKe: ke });
+    req.session.success = aktif
+      ? `Bypass dibuka: mahasiswa kini bisa mengunggah Laporan Magang ${ke}.`
+      : `Bypass upload Laporan Magang ${ke} dicabut.`;
+    res.redirect(kembali);
+  } catch (error) {
+    console.error('Error bypass laporan:', error);
+    req.session.error = 'Gagal mengubah bypass laporan: ' + error.message;
+    res.redirect(kembali);
   }
 });
 

@@ -209,6 +209,21 @@ const nilaiMagangKeluar = aman('nilaiMagangKeluar', async (db, { mahasiswaId, hu
   });
 });
 
+/** Admin membuka (bypass) pengajuan seminar / upload laporan untuk mahasiswa. */
+const aksesDibukaAdmin = aman('aksesDibukaAdmin', async (db, { mahasiswaId, jenis, laporanKe }) => {
+  const seminar = jenis === 'seminar';
+  await createNotification(db, mahasiswaId, {
+    type: 'magang-akses-dibuka',
+    title: seminar
+      ? 'Pengajuan jadwal seminar sudah dibuka untukmu 🎉'
+      : `Upload Laporan Magang ${laporanKe} sudah dibuka untukmu 📄`,
+    message: seminar
+      ? 'Admin sudah membuka akses pengajuan jadwal seminar. Silakan isi formulir di menu Penyelesaian Studi.'
+      : `Admin sudah membuka akses unggah Laporan Magang ${laporanKe}. Silakan unggah file PDF-nya di menu Laporan Magang.`,
+    link: seminar ? '/mahasiswa/penyelesaian-studi' : LINK_LAPORAN
+  });
+});
+
 // ============================================================================
 // KE DOSEN PA
 // ============================================================================
@@ -330,7 +345,7 @@ module.exports = {
   logbookDisetujui, logbookDitolak, logbookBanyakDisetujui, mingguDisetujui, mingguDicabut,
   logbookDikunci, logbookDibuka,
   periodeDimulai, periodeDikunci, periodeDibuka, periodeDiperpanjang,
-  laporanDireview, laporanDikomentari, nilaiMagangKeluar,
+  laporanDireview, laporanDikomentari, nilaiMagangKeluar, aksesDibukaAdmin,
   // dosen
   laporanDiunggah, seminarDiajukan,
   // pengingat

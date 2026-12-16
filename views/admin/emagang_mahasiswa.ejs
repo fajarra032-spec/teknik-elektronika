@@ -350,6 +350,9 @@
             <div class="p-2 border rounded <%= nilaiMagangInfo.nilaiDosenEfektif.nilai !== null ? 'bg-success-subtle' : 'bg-warning-subtle' %>">
               <small class="text-muted d-block">Penilaian Dosen Pembimbing (Dosen PA)</small>
               <strong><%= nilaiMagangInfo.nilaiDosenEfektif.nilai !== null ? nilaiMagangInfo.nilaiDosenEfektif.nilai : 'Belum diisi' %></strong>
+              <% if (nilaiMagangInfo.nilaiDosenDiinputAdmin && nilaiMagangInfo.nilaiDosen !== null && nilaiMagangInfo.nilaiDosen !== undefined) { %>
+                <span class="badge bg-info text-dark ms-1">Diinput Admin</span>
+              <% } %>
               <% if (nilaiMagangInfo.nilaiDosenEfektif.sumber === 'lama') { %>
                 <div class="small text-muted">(rata-rata Nilai Laporan &amp; Logbook format lama)</div>
               <% } else if (nilaiMagangInfo.nilaiDosenEfektif.nilai === null && !nilaiMagangInfo.logbookDikunci) { %>
@@ -372,6 +375,98 @@
         </div>
 
         <% if (selectedPeriod.status !== 'completed') { %>
+          <!-- Penilaian Dosen Pembimbing (Dosen PA) - diinput ADMIN mewakili dosen -->
+          <div class="mb-3">
+            <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#formNilaiDosenAdmin" aria-expanded="false" aria-controls="formNilaiDosenAdmin">
+              <i class="bi bi-person-check"></i> <%= (nilaiMagangInfo.nilaiDosen !== null && nilaiMagangInfo.nilaiDosen !== undefined) ? 'Ubah' : 'Isi' %> Penilaian Dosen Pembimbing (Dosen PA) oleh Admin
+            </button>
+            <div class="collapse mt-2" id="formNilaiDosenAdmin">
+              <h6 class="fw-bold mb-1"><i class="bi bi-pencil-square"></i> Penilaian Dosen Pembimbing (Dosen PA)</h6>
+              <p class="text-muted small mb-2">
+                Diinput Admin mewakili Dosen PA, dari form kertas yang sudah ditandatangani dosen. <strong>Tidak perlu</strong> menunggu logbook dikunci atau laporan di-ACC.
+                18 indikator (Laporan 8, Kepribadian 7, Pengetahuan 3), tiap indikator diisi angka 0-100.
+                <% if (nilaiMagangInfo.nilaiDosenEfektif.sumber === 'lama') { %>
+                  <br><strong class="text-warning">Saat ini yang berlaku nilai format lama. Menyimpan form ini akan menggantikannya.</strong>
+                <% } %>
+                <% if (nilaiMagangInfo.nilaiDosen !== null && nilaiMagangInfo.nilaiDosen !== undefined && !nilaiMagangInfo.nilaiDosenDiinputAdmin) { %>
+                  <br><strong class="text-warning">Nilai ini sebelumnya diisi Dosen PA lewat sistem. Menyimpan di sini akan menimpanya.</strong>
+                <% } %>
+              </p>
+              <form method="POST" action="/admin/emagang/mahasiswa/<%= mahasiswa.id %>/nilai-dosen-admin" class="mb-3"
+                    onsubmit="return confirm('Simpan Penilaian Dosen Pembimbing ini atas nama Dosen PA?');">
+                <input type="hidden" name="pdkId" value="<%= selectedPeriod.pdkId %>">
+                <input type="hidden" name="periodId" value="<%= selectedPeriod.id %>">
+                <%
+                  const itemsPD = nilaiMagangInfo.nilaiDosenItems || {};
+                  const rincPD = nilaiMagangInfo.rincianDosen;
+                %>
+                <div class="table-responsive">
+                  <table class="table table-sm align-middle">
+                    <thead>
+                      <tr><th style="width:55%;">Objek Penilaian</th><th style="width:25%;">Nilai (0-100)</th><th style="width:20%;">Huruf</th></tr>
+                    </thead>
+                    <tbody>
+                      <% KATEGORI_DOSEN.forEach(kat => { %>
+                        <tr class="table-light"><td colspan="3" class="fw-bold small text-uppercase text-muted"><%= kat %></td></tr>
+                        <% ITEM_NILAI_DOSEN.filter(it => it.kategori === kat).forEach((it, idx, arr) => { %>
+                          <tr>
+                            <td><%= arr.length > 1 ? (idx + 1) + '. ' : '' %><%= it.label %></td>
+                            <td>
+                              <input type="number" name="item[<%= it.key %>]" data-kat="<%= kat %>" min="0" max="100" step="0.01" class="form-control form-control-sm nilai-pd-input"
+                                     value="<%= itemsPD[it.key] !== undefined ? itemsPD[it.key] : '' %>" required style="max-width:140px;">
+                            </td>
+                            <td class="huruf-item-pd fw-semibold">-</td>
+                          </tr>
+                        <% }) %>
+                        <% if (ITEM_NILAI_DOSEN.filter(it => it.kategori === kat).length > 1) { %>
+                          <tr>
+                            <td class="text-end small text-muted">Nilai rata-rata <%= kat %></td>
+                            <td colspan="2" class="fw-bold rata-kat-pd" data-kat="<%= kat %>"><%= (rincPD && rincPD.perKategori[kat] !== null && rincPD.perKategori[kat] !== undefined) ? rincPD.perKategori[kat] : '-' %></td>
+                          </tr>
+                        <% } %>
+                      <% }) %>
+                    </tbody>
+                    <tfoot>
+                      <tr class="table-light"><td class="fw-bold text-end">Total</td><td colspan="2" class="fw-bold" id="totalPD"><%= (rincPD && rincPD.total !== null) ? rincPD.total : '-' %></td></tr>
+                      <tr class="table-light"><td class="fw-bold text-end">Rata-rata Nilai Akhir</td><td colspan="2" class="fw-bold" id="rataPD"><%= (rincPD && rincPD.rataAkhir !== null) ? rincPD.rataAkhir : '-' %></td></tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Catatan Dosen Pembimbing (opsional)</label>
+                  <textarea name="catatan" rows="2" maxlength="1000" class="form-control form-control-sm"><%= nilaiMagangInfo.catatanDosen || '' %></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save"></i> Simpan Penilaian Dosen Pembimbing</button>
+              </form>
+              <script>
+                (function () {
+                  function huruf(n) { if (isNaN(n)) return '-'; if (n >= 86) return 'A'; if (n >= 76) return 'B+'; if (n >= 60) return 'B'; if (n >= 50) return 'C+'; if (n >= 25) return 'C'; if (n >= 10) return 'D'; return 'E'; }
+                  var inputs = [].slice.call(document.querySelectorAll('.nilai-pd-input'));
+                  function r2(x) { return Math.round(x * 100) / 100; }
+                  function hitung() {
+                    var total = 0, lengkap = true, perKat = {};
+                    inputs.forEach(function (inp) {
+                      var n = parseFloat(inp.value);
+                      inp.closest('tr').querySelector('.huruf-item-pd').textContent = huruf(n);
+                      var k = inp.getAttribute('data-kat');
+                      perKat[k] = perKat[k] || { jml: 0, n: 0, ok: true };
+                      if (isNaN(n)) { perKat[k].ok = false; lengkap = false; } else { perKat[k].jml += n; total += n; }
+                      perKat[k].n++;
+                    });
+                    [].slice.call(document.querySelectorAll('.rata-kat-pd')).forEach(function (td) {
+                      var d = perKat[td.getAttribute('data-kat')];
+                      td.textContent = (d && d.ok) ? r2(d.jml / d.n) : '-';
+                    });
+                    document.getElementById('totalPD').textContent = lengkap ? r2(total) : '-';
+                    document.getElementById('rataPD').textContent = lengkap ? r2(total / inputs.length) : '-';
+                  }
+                  inputs.forEach(function (i) { i.addEventListener('input', hitung); });
+                  hitung();
+                })();
+              </script>
+            </div>
+          </div>
+
           <h6 class="fw-bold mb-1 mt-2"><i class="bi bi-pencil-square"></i> Penilaian Pendamping Lapangan</h6>
           <p class="text-muted small mb-2">
             Diinput Admin mewakili pendamping lapangan IDUKA (tidak punya akses sistem), dari form kertas yang sudah bertanda tangan &amp; bercap. Format baru: 10 indikator
@@ -481,6 +576,64 @@
   <% } else if (bimbingan && bimbingan.pembimbingNama) { %>
     <div class="info-period">
       <strong><i class="bi bi-person-badge"></i> Dosen Pembimbing (Dosen PA):</strong> <%= bimbingan.pembimbingNama %>
+    </div>
+  <% } %>
+
+  <!-- Bypass Admin: pengajuan seminar & upload laporan magang -->
+  <% if (typeof bypassMagang !== 'undefined' && bypassMagang) {
+       const bypassBaris = [
+         { label: 'Pengajuan Jadwal Seminar', info: 'Mahasiswa bisa mengajukan jadwal seminar (menu Penyelesaian Studi) walau Magang 1-3 belum selesai atau laporan belum di-ACC.', data: bypassMagang.seminar, url: 'bypass-seminar', ke: null },
+         { label: 'Upload Laporan Magang 1', info: 'Mahasiswa bisa mengunggah laporan walau nilai magang belum lengkap.', data: bypassMagang.laporan[1], url: 'bypass-laporan', ke: 1 },
+         { label: 'Upload Laporan Magang 2', info: 'Mahasiswa bisa mengunggah laporan walau nilai magang belum lengkap.', data: bypassMagang.laporan[2], url: 'bypass-laporan', ke: 2 },
+         { label: 'Upload Laporan Magang 3', info: 'Mahasiswa bisa mengunggah laporan walau nilai magang belum lengkap.', data: bypassMagang.laporan[3], url: 'bypass-laporan', ke: 3 }
+       ];
+  %>
+    <div class="info-period mt-3">
+      <h6 class="mb-1"><i class="bi bi-unlock"></i> Bypass Admin</h6>
+      <p class="text-muted small mb-2">
+        Buka akses untuk mahasiswa ini tanpa menunggu syarat otomatis terpenuhi. Mahasiswa mendapat notifikasi saat bypass dibuka. Bypass bisa dicabut kapan saja.
+        Laporan baru otomatis terbuka tanpa bypass jika nilai magang periodenya sudah lengkap (Dosen Pembimbing + Pendamping Lapangan).
+      </p>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead><tr><th style="width:28%;">Akses</th><th style="width:22%;">Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            <% bypassBaris.forEach(b => { %>
+              <tr>
+                <td>
+                  <strong><%= b.label %></strong>
+                  <div class="small text-muted"><%= b.info %></div>
+                </td>
+                <td>
+                  <% if (b.data) { %>
+                    <span class="badge bg-success">Dibuka Admin</span>
+                    <div class="small text-muted">
+                      <%= b.data.olehNama || 'Admin' %>, <%= b.data.at ? new Date(b.data.at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '' %>
+                      <% if (b.data.alasan) { %><br>Alasan: <%= b.data.alasan %><% } %>
+                    </div>
+                  <% } else { %>
+                    <span class="badge bg-secondary">Normal (syarat otomatis)</span>
+                  <% } %>
+                </td>
+                <td>
+                  <form method="POST" action="/admin/emagang/mahasiswa/<%= mahasiswa.id %>/<%= b.url %>" class="d-flex flex-wrap gap-2 align-items-center"
+                        onsubmit="return confirm('<%= b.data ? 'Cabut bypass ' : 'Buka bypass ' %><%= b.label %> untuk <%= (mahasiswa.nama || '').replace(/'/g, '') %>?');">
+                    <input type="hidden" name="periodId" value="<%= selectedPeriod ? selectedPeriod.id : '' %>">
+                    <% if (b.ke) { %><input type="hidden" name="laporanKe" value="<%= b.ke %>"><% } %>
+                    <input type="hidden" name="aktif" value="<%= b.data ? '0' : '1' %>">
+                    <% if (!b.data) { %>
+                      <input type="text" name="alasan" maxlength="300" class="form-control form-control-sm" style="max-width:260px;" placeholder="Alasan (opsional)">
+                      <button type="submit" class="btn btn-sm btn-warning"><i class="bi bi-unlock-fill"></i> Bypass</button>
+                    <% } else { %>
+                      <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-lock-fill"></i> Cabut bypass</button>
+                    <% } %>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
     </div>
   <% } %>
 

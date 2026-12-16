@@ -166,7 +166,7 @@ async function getNilaiMagang(mahasiswaId, pdkId) {
     return {
       id: null,
       mahasiswaId, pdkId,
-      nilaiDosenItems: {}, nilaiDosen: null, nilaiDosenOleh: null, nilaiDosenAt: null,
+      nilaiDosenItems: {}, nilaiDosen: null, nilaiDosenOleh: null, nilaiDosenDiinputAdmin: false, nilaiDosenAt: null,
       // field lama (sebelum format baru) - hanya dibaca untuk kompatibilitas
       nilaiLaporanItems: {}, nilaiLaporan: null, nilaiLaporanOleh: null, nilaiLaporanAt: null,
       logbookDikunci: false, logbookDikunciOleh: null, logbookDikunciAt: null,
@@ -225,6 +225,28 @@ async function savePenilaianDosen(mahasiswaId, pdkId, itemScores, dosenId, catat
     nilaiDosenItems: itemScores,
     nilaiDosen: rataRata,
     nilaiDosenOleh: dosenId,
+    nilaiDosenDiinputAdmin: false,
+    nilaiDosenAt: new Date().toISOString(),
+    catatanDosen: String(catatan || '').trim().slice(0, 1000)
+  });
+}
+
+/**
+ * Simpan Penilaian Dosen Pembimbing (Dosen PA) yang DIINPUT ADMIN mewakili
+ * dosen - dari form kertas yang sudah ditandatangani Dosen PA. Isinya sama
+ * persis dengan savePenilaianDosen (18 indikator), tetapi TANPA prasyarat
+ * "logbook dikunci" & "laporan di-ACC" (itu syarat jalur dosen online). Tanda
+ * `nilaiDosenDiinputAdmin: true` menyimpan asal inputnya; kalau nanti Dosen PA
+ * menyimpan sendiri lewat sistem, tandanya dikembalikan ke false.
+ * @param {string} adminId - userId admin yang menginput (disimpan di nilaiDosenOleh)
+ */
+async function savePenilaianDosenOlehAdmin(mahasiswaId, pdkId, itemScores, adminId, catatan) {
+  const rataRata = hitungRataItem(itemScores, ITEM_NILAI_DOSEN);
+  return _upsertNilaiMagang(mahasiswaId, pdkId, {
+    nilaiDosenItems: itemScores,
+    nilaiDosen: rataRata,
+    nilaiDosenOleh: adminId,
+    nilaiDosenDiinputAdmin: true,
     nilaiDosenAt: new Date().toISOString(),
     catatanDosen: String(catatan || '').trim().slice(0, 1000)
   });
@@ -378,6 +400,7 @@ module.exports = {
   getNilaiMagang,
   getNilaiMagangBanyak,
   savePenilaianDosen,
+  savePenilaianDosenOlehAdmin,
   kunciLogbookMagang,
   bukaKunciLogbookMagang,
   savePenilaianPendampingLapangan,

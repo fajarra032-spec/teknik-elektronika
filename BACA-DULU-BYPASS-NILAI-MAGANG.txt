@@ -1,0 +1,50 @@
+PATCH: ADMIN ISI NILAI DOSEN PA + TOMBOL BYPASS (SEMINAR & LAPORAN MAGANG)
+==========================================================================
+Ekstrak di ROOT proyek, timpa file yang ada, restart server.
+Tanpa paket baru, tanpa indeks Firestore baru. Koleksi baru `bypassMagang` dibuat otomatis.
+
+APA YANG BARU
+1. ADMIN MENGISI NILAI DOSEN PEMBIMBING (DOSEN PA)
+   Halaman: Admin > E-Magang > (pilih mahasiswa) > kotak "Nilai Magang".
+   Tombol "Isi Penilaian Dosen Pembimbing (Dosen PA) oleh Admin" membuka form 18 indikator
+   (sama persis dengan form dosen). TIDAK perlu logbook dikunci / laporan di-ACC.
+   - Ditandai badge "Diinput Admin". Kalau Dosen PA menyimpan sendiri lewat sistem, tanda hilang.
+   - Ditolak bila periode itu sudah dikunci ke KHS (supaya nilai KHS tidak berbeda dengan form).
+
+2. TOMBOL BYPASS (per mahasiswa) - kartu "Bypass Admin" di halaman yang sama
+   - Bypass Pengajuan Jadwal Seminar
+   - Bypass Upload Laporan Magang 1 / 2 / 3 (masing-masing sendiri)
+   Ada kolom alasan (opsional), bisa DICABUT kapan saja, mahasiswa dapat notifikasi saat dibuka.
+   Pengajuan seminar yang lewat bypass diberi tanda lewatBypassAdmin: true di permohonanMagang.
+
+3. GERBANG UPLOAD LAPORAN MAGANG (mahasiswa)
+   Upload PERTAMA Laporan N hanya boleh bila salah satu:
+     a. nilai magang periode itu LENGKAP (Dosen Pembimbing + Pendamping Lapangan), atau
+     b. periode itu sudah 'completed' (nilai dikunci - menutup data lama), atau
+     c. admin membuka bypass untuk laporan itu.
+   Kartu laporan yang terkunci menampilkan alasan yang masih kurang. Periode yang belum dimulai
+   tetap menolak walau ada bypass (laporan butuh periode). Unggah ulang/revisi laporan yang sudah
+   ada TIDAK digerbangi.
+
+4. GERBANG SEMINAR (Penyelesaian Studi)
+   Syarat lama tetap (Magang 1-3 selesai + 3 laporan di-ACC), tapi kini terlihat di halaman
+   (daftar kekurangan + tombol "Ajukan" nonaktif) dan dilewati bila bypass seminar aktif.
+
+SAKLAR ENV
+   LAPORAN_GATE=off   matikan gerbang upload laporan untuk semua mahasiswa
+   SEMINAR_GATE=off   (sudah ada) matikan gerbang seminar untuk semua mahasiswa
+
+PERHATIAN - URUTAN ALUR
+   Jalur dosen online mensyaratkan laporan di-ACC SEBELUM Dosen PA bisa menilai. Dengan gerbang upload
+   baru (nilai lengkap dulu), jalur itu tidak bisa jalan sendiri: laporan baru bisa diunggah setelah
+   nilai lengkap. Karena itu nilai Dosen PA kini diinput admin dari form kertas (fitur no. 1), atau
+   admin memakai bypass laporan. Kalau ingin kembali ke urutan lama, set LAPORAN_GATE=off.
+
+FILE BARU : helpers/bypassMagangHelper.js
+FILE TIMPA: helpers/nilaiMagangHelper.js, helpers/magangNotifHelper.js
+            routes/admin/emagang.js, routes/mahasiswa/magang.js, routes/mahasiswa/penyelesaianStudi.js
+            views/admin/emagang_mahasiswa.ejs, views/mahasiswa/magang/laporan.ejs,
+            views/mahasiswa/penyelesaian/index.ejs
+ROUTE BARU (admin): POST /admin/emagang/mahasiswa/:userId/nilai-dosen-admin
+                    POST /admin/emagang/mahasiswa/:userId/bypass-seminar
+                    POST /admin/emagang/mahasiswa/:userId/bypass-laporan

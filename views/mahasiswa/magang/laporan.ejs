@@ -379,6 +379,7 @@
     <i class="bi bi-info-circle-fill fs-4 me-3" style="color: var(--primary-start);"></i>
     <div>
       <strong>Petunjuk:</strong> Unggah file PDF maksimal 10MB. Setelah diunggah, laporan akan diperiksa oleh pembimbing. Status akan diperbarui secara otomatis.
+      Laporan baru dapat diunggah setelah nilai magang periodenya lengkap (penilaian Dosen Pembimbing &amp; Pendamping Lapangan) atau jika dibukakan admin.
     </div>
   </div>
 
@@ -390,6 +391,7 @@
       const isApproved = status === 'approved';
       const isRejected = status === 'rejected' || status === 'revisi';
       const isSubmitted = status === 'submitted';
+      const syarat = (typeof syaratUpload !== 'undefined' && syaratUpload[i]) ? syaratUpload[i] : { boleh: true, lewatBypass: false, kurang: [] };
     %>
       <div class="col-md-4">
         <div class="card-laporan">
@@ -481,21 +483,41 @@
                 <% } %>
               </div>
             <% } else { %>
-              <!-- Belum ada laporan: tampilkan form upload -->
-              <div class="empty-state">
-                <i class="bi bi-cloud-upload fs-1 mb-3"></i>
-                <p class="mb-3">Belum ada laporan diunggah</p>
-                <form method="POST" action="/mahasiswa/magang/laporan/upload" enctype="multipart/form-data">
-                  <input type="hidden" name="laporanKe" value="<%= i %>">
-                  <div class="mb-3">
-                    <input type="file" class="form-control-file" name="file" accept=".pdf" required>
-                  </div>
-                  <button type="submit" class="btn-gradient w-100">
-                    <i class="bi bi-cloud-upload me-2"></i>Upload Laporan
+              <!-- Belum ada laporan -->
+              <% if (!syarat.boleh) { %>
+                <!-- Terkunci: nilai magang periode ini belum lengkap & belum dibypass admin -->
+                <div class="empty-state">
+                  <i class="bi bi-lock fs-1 mb-3"></i>
+                  <p class="mb-2 fw-semibold">Upload belum dibuka</p>
+                  <p class="mb-2 small">Terbuka setelah nilai magang periode ini lengkap, atau jika admin membukakan akses. Yang masih kurang:</p>
+                  <ul class="small text-start mb-3" style="display:inline-block;">
+                    <% syarat.kurang.forEach(k => { %><li><%= k %></li><% }) %>
+                  </ul>
+                  <button type="button" class="btn btn-secondary w-100" disabled style="border-radius: 50px;">
+                    <i class="bi bi-lock me-2"></i>Upload Terkunci
                   </button>
-                  <small class="text-muted d-block mt-2">Judul otomatis: <em><%= judulLaporan %></em></small>
-                </form>
-              </div>
+                  <small class="text-muted d-block mt-2">Hubungi admin program studi bila nilai sudah diserahkan atau perlu dibukakan akses.</small>
+                </div>
+              <% } else { %>
+                <!-- Form upload -->
+                <div class="empty-state">
+                  <i class="bi bi-cloud-upload fs-1 mb-3"></i>
+                  <p class="mb-3">Belum ada laporan diunggah</p>
+                  <% if (syarat.lewatBypass) { %>
+                    <p class="small text-success mb-2"><i class="bi bi-unlock me-1"></i>Akses upload dibukakan oleh admin.</p>
+                  <% } %>
+                  <form method="POST" action="/mahasiswa/magang/laporan/upload" enctype="multipart/form-data">
+                    <input type="hidden" name="laporanKe" value="<%= i %>">
+                    <div class="mb-3">
+                      <input type="file" class="form-control-file" name="file" accept=".pdf" required>
+                    </div>
+                    <button type="submit" class="btn-gradient w-100">
+                      <i class="bi bi-cloud-upload me-2"></i>Upload Laporan
+                    </button>
+                    <small class="text-muted d-block mt-2">Judul otomatis: <em><%= judulLaporan %></em></small>
+                  </form>
+                </div>
+              <% } %>
             <% } %>
           </div>
           <!-- Footer card untuk info tambahan -->

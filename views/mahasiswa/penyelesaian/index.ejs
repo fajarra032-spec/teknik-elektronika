@@ -144,6 +144,15 @@
         <% if (!pembimbing) { %>
           <div class="alert alert-warning">Dosen Pembimbing Akademik (PA) Anda belum ditetapkan, jadi pengajuan belum bisa dikirim. Hubungi admin program studi.</div>
         <% } %>
+        <% if (bypassSeminar) { %>
+          <div class="alert alert-success"><i class="bi bi-unlock me-1"></i> Admin sudah membuka akses pengajuan jadwal seminar untuk Anda.</div>
+        <% } else if (kurangSyarat && kurangSyarat.length) { %>
+          <div class="alert alert-warning">
+            <strong>Pengajuan seminar belum bisa dikirim.</strong> Yang masih kurang:
+            <ul class="mb-1 mt-1"><% kurangSyarat.forEach(k => { %><li><%= k %></li><% }) %></ul>
+            <small>Hubungi admin program studi bila persyaratan sudah dipenuhi di luar sistem atau perlu dibukakan akses.</small>
+          </div>
+        <% } %>
         <% if (!laporanLengkap) { %>
           <div class="ps-info">
             Laporan magang yang tercatat di sistem baru:
@@ -182,7 +191,7 @@
           </div>
 
           <div class="ps-aksi">
-            <button type="submit" class="ps-btn utama" <%= pembimbing ? '' : 'disabled' %>><i class="bi bi-send"></i> Ajukan jadwal seminar</button>
+            <button type="submit" class="ps-btn utama" <%= (pembimbing && !(kurangSyarat && kurangSyarat.length)) ? '' : 'disabled' %>><i class="bi bi-send"></i> Ajukan jadwal seminar</button>
           </div>
         </form>
       <% } %>

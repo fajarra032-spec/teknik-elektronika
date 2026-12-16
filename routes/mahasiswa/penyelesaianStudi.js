@@ -21,6 +21,7 @@ const router = express.Router();
 const { db } = require('../../config/firebaseAdmin');
 const { getPembimbingMahasiswa } = require('../../helpers/pembimbingHelper');
 const { getPeriodePerNomor } = require('../../helpers/laporanPdkHelper');
+const { getBypassMagang } = require('../../helpers/bypassMagangHelper');
 const {
   DOKUMEN, PRODI, tanggalPanjang, pecahTanggal,
   bangunDataBerkas, namaBerkas
@@ -104,10 +105,15 @@ async function ambilDataAwal(user) {
  * Syarat mengajukan seminar gabungan "Magang 1, 2, dan 3": ketiga periode
  * selesai (nilai sudah dikunci) dan ketiga laporan sudah di-ACC dosen.
  * Matikan dengan env SEMINAR_GATE=off bila prodi ingin melonggarkan.
+ * Admin juga bisa membuka gerbang ini per mahasiswa lewat tombol "Bypass"
+ * (halaman admin e-magang mahasiswa) -> parameter `bypassSeminar` terisi.
+ * @param {Object} awal - hasil ambilDataAwal
+ * @param {Object|null} [bypassSeminar] - entri bypass seminar aktif (getBypassMagang().seminar)
  * @returns {string[]} daftar kekurangan (kosong = boleh mengajukan)
  */
-function cekSyaratSeminar(awal) {
+function cekSyaratSeminar(awal, bypassSeminar) {
   if (String(process.env.SEMINAR_GATE || '').toLowerCase() === 'off') return [];
+  if (bypassSeminar) return [];
   const kurang = [];
   [1, 2, 3].forEach((ke) => {
     if (!awal.magangSelesai[ke]) kurang.push(`Magang ${ke} belum selesai/nilainya belum dikunci`);
@@ -118,11 +124,13 @@ function cekSyaratSeminar(awal) {
 
 async function tampilkanHalaman(req, res, { error = null, form = null, status = 200 } = {}) {
   const user = req.user;
-  const [semua, pembimbing, awal] = await Promise.all([
+  const [semua, pembimbing, awal, bypass] = await Promise.all([
     ambilSemuaPengajuan(user.id),
     getPembimbingMahasiswa(user),
-    ambilDataAwal(user)
+    ambilDataAwal(user),
+    getBypassMagang(user.id)
   ]);
+  const kurangSyarat = cekSyaratSeminar(awal, bypass.seminar);
 
   const aktif = semua.find((p) => STATUS_AKTIF.includes(p.status)) || null;
   const terbaru = aktif || semua[0] || null;
@@ -134,6 +142,8 @@ async function tampilkanHalaman(req, res, { error = null, form = null, status = 
     prodi: PRODI,
     pembimbing,
     awal,
+    kurangSyarat,
+    bypassSeminar: bypass.seminar,
     aktif,
     terbaru,
     jadwal: data && data.jadwal,
@@ -176,7 +186,7 @@ router.post('/ajukan', async (req, res) => {
       return tampilkanHalaman(req, res, { error: 'Lokasi Magang 1 wajib diisi.', form, status: 400 });
     }
 
-    const [pembimbing, awal] = await Promise.all([getPembimbingMahasiswa(user), ambilDataAwal(user)]);
+    const [pembimbing, awal, bypass] = await Promise.all([getPembimbingMahasiswa(user), ambilDataAwal(user), getBypassMagang(user.id)]);
     if (!pembimbing) {
       return tampilkanHalaman(req, res, {
         error: 'Dosen Pembimbing Akademik (PA) Anda belum ditetapkan. Hubungi admin program studi terlebih dahulu.',
@@ -184,7 +194,7 @@ router.post('/ajukan', async (req, res) => {
       });
     }
 
-    const kurang = cekSyaratSeminar(awal);
+    const kurang = cekSyaratSeminar(awal, bypass.seminar);
     if (kurang.length) {
       return tampilkanHalaman(req, res, {
         error: 'Pengajuan seminar belum bisa dikirim. Yang masih kurang: ' + kurang.join('; ') + '.',
@@ -199,6 +209,7 @@ router.post('/ajukan', async (req, res) => {
       nama: user.nama,
       prodi: PRODI,
       sumber: 'penyelesaian-studi',
+      lewatBypassAdmin: !!bypass.seminar,
       judul: 'Seminar Hasil Magang 1, 2, dan 3',
       tanggal: null,
       waktu: '',
