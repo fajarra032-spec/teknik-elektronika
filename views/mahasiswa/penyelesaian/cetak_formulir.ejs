@@ -17,6 +17,15 @@
     table.garis td.no { text-align: center; width: 1.3cm; }
     table.garis td.dok { text-align: center; font-weight: bold; }
     .ttd { margin-left: 9.7cm; }
+    /* Tanda tangan + stempel Kaprodi (gambar /images/ttd.png) ditumpuk di atas teks,
+       pola yang sama dengan Transkrip & Surat Tugas: area relatif setinggi jarak tanda
+       tangan, gambar absolut dengan offset negatif supaya menimpa tanggal/jabatan dan
+       sedikit nama, mix-blend-mode: multiply supaya latar putih gambar hilang dan tinta
+       menyatu dengan teks seperti tanda tangan basah + cap asli. */
+    .ttd-blok p { position: relative; z-index: 1; }
+    .area-ttd { position: relative; height: 2cm; margin-left: 9.7cm; }
+    .img-ttd { position: absolute; top: -1.22cm; left: -.4cm; height: 3.44cm; width: auto; z-index: 10; mix-blend-mode: multiply; }
+    @media print { .img-ttd { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
     .kaki { position: absolute; left: 0; right: 0; bottom: .9cm; text-align: center; font-size: 8pt; }
     @media print { .kaki { position: fixed; } }
   `
@@ -37,8 +46,8 @@
 
     <h2>B. DATA PEMBIMBING MAGANG</h2>
     <table class="garis">
-      <tr><td class="label">Pembimbing 1</td><td class="isi"><%= d.pembimbingNama || '-' %></td></tr>
-      <tr><td class="label">Pembimbing 2</td><td class="isi">-</td></tr>
+      <tr><td class="label">Nama Dosen Pembimbing Magang</td><td class="isi"><%= d.pembimbingNama || '-' %></td></tr>
+      <tr><td class="label">NUPTK</td><td class="isi"><%= d.pembimbingNuptk || '-' %></td></tr>
     </table>
 
     <h2>C. KELENGKAPAN LAPORAN MAGANG</h2>
@@ -59,12 +68,14 @@
     <p>Saya menyatakan bahwa data dan dokumen mahasiswa telah diperiksa dan dinyatakan lengkap untuk diajukan dalam pembuatan Undangan Seminar Magang.</p>
 
     <div style="height: 1.7cm;"></div>
-    <p class="ttd"><%= d.kota %>, <%= d.tanggalCetak %></p>
-    <p class="ttd">Ketua Program Studi,</p>
-    <p class="ttd"><%= d.prodi %></p>
-    <div style="height: 2cm;"></div>
-    <p class="ttd"><%= d.kaprodi.nama %></p>
-    <p class="ttd">NUPTK. <%= d.kaprodi.nuptk %></p>
+    <div class="ttd-blok">
+      <p class="ttd"><%= d.kota %>, <%= d.tanggalCetak %></p>
+      <p class="ttd">Ketua Program Studi,</p>
+      <p class="ttd"><%= d.prodi %></p>
+      <div class="area-ttd"><img src="/images/ttd.png" alt="Tanda Tangan dan Stempel Kaprodi" class="img-ttd"></div>
+      <p class="ttd"><%= d.kaprodi.nama %></p>
+      <p class="ttd">NUPTK. <%= d.kaprodi.nuptk %></p>
+    </div>
 
     <p class="kaki">Dokumen Pengajuan Seminar Magang</p>
 

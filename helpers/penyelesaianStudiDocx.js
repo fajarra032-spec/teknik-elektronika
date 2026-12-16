@@ -164,6 +164,55 @@ function setCentang(numberingXml, abstractId, dicentang) {
   return numberingXml.replace(a, `$1${dicentang ? '☒' : '☐'}$2`);
 }
 
+// ------------------------------------------------- tanda tangan + stempel
+// Gambar tanda tangan & stempel Kaprodi: sama dengan yang dipakai di Transkrip,
+// Surat Tugas dll (public/images/ttd.png). Boleh diganti lewat env TTD_PATH.
+// Di Word gambar dipasang MENGAMBANG di belakang teks (behindDoc) pada posisi
+// yang menimpa tanggal/jabatan dan sedikit nama - setara dengan CSS
+// position:absolute + offset negatif di halaman cetak. Bila berkas gambar tidak
+// ada, dokumen tetap dibuat tanpa gambar.
+const EMU_CM = 360000;
+
+function muatGambarTtd() {
+  const kandidat = [process.env.TTD_PATH, path.join(__dirname, '../public/images/ttd.png')].filter(Boolean);
+  for (const f of kandidat) {
+    try {
+      if (!fs.existsSync(f)) continue;
+      const buf = fs.readFileSync(f);
+      // Ukuran PNG dibaca dari header IHDR (tanpa dependensi tambahan)
+      if (buf.length > 24 && buf.toString('ascii', 1, 4) === 'PNG') {
+        return { buf, w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
+      }
+    } catch (e) { /* lanjut ke kandidat berikut */ }
+  }
+  return null;
+}
+
+/** Run berisi gambar mengambang di belakang teks. posX relatif kolom, posY relatif paragraf (EMU). */
+function runGambarTtd(rId, img, { tinggiCm = 3.7, posX, posY }) {
+  const cy = Math.round(tinggiCm * EMU_CM);
+  const cx = Math.round(cy * img.w / img.h);
+  return '<w:r><w:rPr><w:noProof/></w:rPr><w:drawing>' +
+    '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251660288" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">' +
+    '<wp:simplePos x="0" y="0"/>' +
+    `<wp:positionH relativeFrom="column"><wp:posOffset>${posX}</wp:posOffset></wp:positionH>` +
+    `<wp:positionV relativeFrom="paragraph"><wp:posOffset>${posY}</wp:posOffset></wp:positionV>` +
+    `<wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>` +
+    '<wp:docPr id="9101" name="Tanda Tangan dan Stempel Kaprodi" descr="Tanda tangan dan stempel Ketua Program Studi"/>' +
+    '<wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>' +
+    '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+    '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+    '<pic:nvPicPr><pic:cNvPr id="0" name="ttd.png"/><pic:cNvPicPr/></pic:nvPicPr>' +
+    `<pic:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+    `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>` +
+    '</pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>';
+}
+
+/** Sisipkan run gambar tepat sebelum </w:p> paragraf */
+function sisipGambar(p, runXml) {
+  return p.replace(/<\/w:p>$/, runXml + '</w:p>');
+}
+
 // --------------------------------------------------------------- pengisi
 function isiSuratPermohonan(doc, d) {
   return ubahBlok(doc, (blok) => {
@@ -271,12 +320,28 @@ function isiFormulir(doc, d) {
     blok[10].xml = editTabel(blok[10].xml, (b, s, q, p) => {
       if (s !== 1) return;
       if (b === 0) return setTeks(p, d.pembimbingNama || '-');
-      if (b === 1) return setTeks(p, '-');
+      if (b === 1) return setTeks(p, d.pembimbingNuptk || '-');
+    });
+    // Label kolom kiri: satu dosen pembimbing magang (Dosen PA) - nama & NUPTK
+    blok[10].xml = editTabel(blok[10].xml, (b, s, q, p) => {
+      if (s !== 0) return;
+      if (b === 0) return setTeks(p, 'Nama Dosen Pembimbing Magang');
+      if (b === 1) return setTeks(p, 'NUPTK');
     });
     blok[22].xml = setTeks(blok[22].xml, `${d.kota}, ${d.tanggalCetak}`);
     blok[24].xml = setTeks(blok[24].xml, d.prodi);
     blok[30].xml = setTeks(blok[30].xml, d.kaprodi.nama);
     blok[31].xml = setTeks(blok[31].xml, `NUPTK. ${d.kaprodi.nuptk}`);
+
+    // Tanda tangan + stempel: dipasang di paragraf kosong tepat di bawah nama prodi
+    // (blok 25). Kiri = indent blok tanda tangan (6153 twip) dikurangi sedikit;
+    // atas = naik ~1 cm supaya menimpa tanggal/jabatan seperti tanda tangan basah.
+    if (d.ttdRid && d.ttdGambar) {
+      blok[25].xml = sisipGambar(blok[25].xml, runGambarTtd(d.ttdRid, d.ttdGambar, {
+        posX: 6153 * 635 - Math.round(0.4 * EMU_CM),
+        posY: -Math.round(0.95 * EMU_CM)
+      }));
+    }
     return blok;
   });
 }
@@ -307,6 +372,26 @@ async function buatDokumenWord(jenis, data) {
   const zip = await JSZip.loadAsync(fs.readFileSync(path.join(DIR_TEMPLATE, BERKAS[jenis])));
 
   const d = { ...data, lokasiBaris: data.lokasiBaris || lokasiBaris(data) };
+
+  // Formulir ditandatangani Kaprodi -> sertakan gambar tanda tangan + stempel (jika ada)
+  if (jenis === 'formulir') {
+    const img = muatGambarTtd();
+    if (img) {
+      zip.file('word/media/ttd.png', img.buf);
+      let rels = await zip.file('word/_rels/document.xml.rels').async('string');
+      rels = rels.replace('</Relationships>',
+        '<Relationship Id="rIdTtdKaprodi" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/ttd.png"/></Relationships>');
+      zip.file('word/_rels/document.xml.rels', rels);
+      let tipe = await zip.file('[Content_Types].xml').async('string');
+      if (!/Extension="png"/i.test(tipe)) {
+        tipe = tipe.replace('<Default ', '<Default Extension="png" ContentType="image/png"/><Default ');
+        zip.file('[Content_Types].xml', tipe);
+      }
+      d.ttdRid = 'rIdTtdKaprodi';
+      d.ttdGambar = img;
+    }
+  }
+
   const docXml = await zip.file('word/document.xml').async('string');
   zip.file('word/document.xml', PENGISI[jenis](docXml, d));
 
