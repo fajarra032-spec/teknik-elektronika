@@ -108,13 +108,25 @@
             <button type="button" class="btn-sisip" id="btnSisipGambar">
               <i class="bi bi-image me-1"></i>Sisipkan Gambar
             </button>
+            <select id="optUkuran" class="form-select form-select-sm" style="width:auto" title="Ukuran gambar">
+              <option value="kecil">Ukuran: Kecil</option>
+              <option value="sedang" selected>Ukuran: Sedang</option>
+              <option value="besar">Ukuran: Besar</option>
+            </select>
+            <select id="optPosisi" class="form-select form-select-sm" style="width:auto" title="Posisi gambar">
+              <option value="tengah" selected>Posisi: Tengah</option>
+              <option value="kiri">Posisi: Kiri (teks mengalir)</option>
+              <option value="kanan">Posisi: Kanan (teks mengalir)</option>
+            </select>
+            <input type="text" id="optKeterangan" class="form-control form-control-sm" style="max-width:230px" maxlength="140" placeholder="Keterangan gambar (opsional)">
+            <label class="small d-flex align-items-center gap-1 mb-0"><input type="checkbox" id="optGaleri"> Galeri (jika pilih &gt; 1 gambar)</label>
             <input type="file" id="fileSisip" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
             <span id="statusSisip"></span>
           </div>
           <textarea class="form-control" id="isi" name="isi" rows="12" required><%= berita ? berita.isi : '' %></textarea>
           <small class="text-muted">
-            Letakkan kursor di posisi yang diinginkan, lalu klik <b>Sisipkan Gambar</b> (boleh pilih beberapa sekaligus, maks 5 MB per gambar).
-            Gambar muncul sebagai kode <code>&lt;img ...&gt;</code> di teks; pindahkan/hapus barisnya untuk mengatur posisi.
+            Atur ukuran, posisi, dan keterangan (opsional), letakkan kursor di teks, lalu klik <b>Sisipkan Gambar</b> (maks 5 MB per gambar).
+            Centang <b>Galeri</b> untuk menampilkan beberapa gambar berdampingan dalam satu grid. Gambar header tetap tampil besar sebagai sampul; gambar di isi dibuat lebih kecil.
           </small>
           <input type="hidden" name="gambarIsiIds" id="gambarIsiIds"
                  value="<%= berita && berita.gambarIsiFileIds ? JSON.stringify(berita.gambarIsiFileIds) : '[]' %>">
@@ -161,6 +173,7 @@
   const idsField = document.getElementById('gambarIsiIds');
 
   function ids() { try { return JSON.parse(idsField.value || '[]'); } catch (e) { return []; } }
+  function esc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
   function sisipkan(teks) {
     const mulai = area.selectionStart != null ? area.selectionStart : area.value.length;
@@ -176,9 +189,13 @@
   input.addEventListener('change', async function () {
     const files = Array.from(input.files);
     if (!files.length) return;
+    const ukuran = document.getElementById('optUkuran').value;
+    const posisi = document.getElementById('optPosisi').value;
+    const ket = esc(document.getElementById('optKeterangan').value.trim());
+    const galeri = document.getElementById('optGaleri').checked && files.length > 1;
     btn.disabled = true;
     status.className = '';
-    let berhasil = 0;
+    const hasil = [];
     for (let i = 0; i < files.length; i++) {
       status.textContent = 'Mengunggah ' + (i + 1) + ' dari ' + files.length + '...';
       const fd = new FormData();
@@ -188,17 +205,30 @@
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'Gagal upload');
         const alt = (d.nama || 'gambar').replace(/\.[^.]+$/, '').replace(/[_"<>]+/g, ' ').trim();
-        sisipkan('\n\n<img src="' + d.url + '" alt="' + alt + '" loading="lazy">\n\n');
+        hasil.push({ url: d.url, alt: alt });
         const daftar = ids(); daftar.push(d.fileId);
         idsField.value = JSON.stringify(daftar);
-        berhasil++;
       } catch (e) {
         status.className = 'err';
         status.textContent = files[i].name + ': ' + e.message;
         break;
       }
     }
-    if (berhasil === files.length) status.textContent = berhasil + ' gambar berhasil disisipkan.';
+    if (hasil.length) {
+      if (galeri) {
+        // satu baris, tanpa enter di antaranya -> tampil sebagai grid
+        sisipkan('\n\n' + hasil.map(function (h) { return '<img src="' + h.url + '" alt="' + h.alt + '" loading="lazy">'; }).join(' ') + '\n\n');
+      } else {
+        const kelas = 'img-isi img-' + ukuran + (posisi !== 'tengah' ? ' img-' + posisi : '');
+        hasil.forEach(function (h) {
+          const tag = ket
+            ? '<figure class="' + kelas + '"><img src="' + h.url + '" alt="' + (ket || h.alt) + '" loading="lazy"><figcaption>' + ket + '</figcaption></figure>'
+            : '<img class="' + kelas + '" src="' + h.url + '" alt="' + h.alt + '" loading="lazy">';
+          sisipkan('\n\n' + tag + '\n\n');
+        });
+      }
+    }
+    if (hasil.length === files.length) status.textContent = hasil.length + ' gambar berhasil disisipkan.';
     btn.disabled = false;
     input.value = '';
   });

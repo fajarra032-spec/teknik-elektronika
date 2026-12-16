@@ -77,3 +77,11 @@ SEO frasa "pendaftaran mahasiswa baru politeknik dewantara dibuka, daftar di sin
   - Data terstruktur: RegisterAction (target #pendaftaran), alternateName, description, dateModified.
   - Teks otomatis berbalik jadi "Ditutup/ditutup pada ..." setelah tanggal penutupan lewat (tidak menyesatkan).
   - Setelah dipasang: Search Console > Inspeksi URL /pmb > Minta pengindeksan.
+
+Tampilan berita (16 Des 2026)
+  - Gambar header = sampul besar tepi-ke-tepi di atas kartu (tinggi 220-460px, tanpa efek zoom).
+  - Gambar di isi lebih kecil (bawaan 72% lebar teks), berbingkai putih & bayangan halus.
+  - Form berita: pilih Ukuran (Kecil/Sedang/Besar), Posisi (Tengah/Kiri/Kanan, teks mengalir),
+    Keterangan gambar (opsional -> <figcaption>), dan "Galeri" untuk beberapa gambar berdampingan.
+  - Di HP semua gambar isi tetap lebih kecil dari sampul (kecil 62%, lainnya 88%); galeri 2-3 kolom.
+  - Berita lama yang sudah berisi <img> biasa otomatis memakai gaya bawaan yang baru.
