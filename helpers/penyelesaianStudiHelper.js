@@ -13,6 +13,7 @@ const {
   getAngkatanFromNim,
   getStudentCurrentSemester
 } = require('./academicHelper');
+const { muatTtd } = require('./ttdHelper');
 
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli',
@@ -110,6 +111,9 @@ function bangunDataBerkas({ user, pengajuan, pembimbing }) {
     kaprodi: KAPRODI
   };
   hasil.lokasiBaris = lokasiBaris(hasil); // dipakai templat cetak (EJS)
+  // Tanda tangan + stempel Kaprodi (sudah dipotong dari area kosong) untuk halaman cetak
+  const ttd = muatTtd();
+  hasil.ttd = ttd ? { src: ttd.dataUri, wCm: ttd.wCm, hCm: ttd.hCm } : null;
   return hasil;
 }
 

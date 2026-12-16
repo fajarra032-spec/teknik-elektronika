@@ -165,33 +165,18 @@ function setCentang(numberingXml, abstractId, dicentang) {
 }
 
 // ------------------------------------------------- tanda tangan + stempel
-// Gambar tanda tangan & stempel Kaprodi: sama dengan yang dipakai di Transkrip,
-// Surat Tugas dll (public/images/ttd.png). Boleh diganti lewat env TTD_PATH.
-// Di Word gambar dipasang MENGAMBANG di belakang teks (behindDoc) pada posisi
-// yang menimpa tanggal/jabatan dan sedikit nama - setara dengan CSS
-// position:absolute + offset negatif di halaman cetak. Bila berkas gambar tidak
-// ada, dokumen tetap dibuat tanpa gambar.
+// Gambar tanda tangan & stempel Kaprodi (public/images/ttd.png, atau env TTD_PATH)
+// dimuat & dipotong dari area kosongnya oleh helpers/ttdHelper.js, lalu dipasang
+// MENGAMBANG di belakang teks (behindDoc) pada posisi yang menimpa bagian bawah
+// jabatan dan sedikit nama - setara dengan CSS position:absolute + offset negatif
+// di halaman cetak. Bila berkas gambar tidak ada, dokumen tetap dibuat tanpa gambar.
+const { muatTtd } = require('./ttdHelper');
 const EMU_CM = 360000;
 
-function muatGambarTtd() {
-  const kandidat = [process.env.TTD_PATH, path.join(__dirname, '../public/images/ttd.png')].filter(Boolean);
-  for (const f of kandidat) {
-    try {
-      if (!fs.existsSync(f)) continue;
-      const buf = fs.readFileSync(f);
-      // Ukuran PNG dibaca dari header IHDR (tanpa dependensi tambahan)
-      if (buf.length > 24 && buf.toString('ascii', 1, 4) === 'PNG') {
-        return { buf, w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
-      }
-    } catch (e) { /* lanjut ke kandidat berikut */ }
-  }
-  return null;
-}
-
 /** Run berisi gambar mengambang di belakang teks. posX relatif kolom, posY relatif paragraf (EMU). */
-function runGambarTtd(rId, img, { tinggiCm = 3.7, posX, posY }) {
-  const cy = Math.round(tinggiCm * EMU_CM);
-  const cx = Math.round(cy * img.w / img.h);
+function runGambarTtd(rId, img, { posX, posY }) {
+  const cx = Math.round(img.wCm * EMU_CM);
+  const cy = Math.round(img.hCm * EMU_CM);
   return '<w:r><w:rPr><w:noProof/></w:rPr><w:drawing>' +
     '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251660288" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">' +
     '<wp:simplePos x="0" y="0"/>' +
@@ -334,13 +319,16 @@ function isiFormulir(doc, d) {
     blok[31].xml = setTeks(blok[31].xml, `NUPTK. ${d.kaprodi.nuptk}`);
 
     // Tanda tangan + stempel: dipasang di paragraf kosong tepat di bawah nama prodi
-    // (blok 25). Kiri = indent blok tanda tangan (6153 twip) dikurangi sedikit;
-    // atas = naik ~1 cm supaya menimpa tanggal/jabatan seperti tanda tangan basah.
+    // (blok 25). Kiri = indent blok tanda tangan (6153 twip) dikurangi 0,5 cm; atas =
+    // naik 0,2 cm (stempel tepat di bawah jabatan) dan bagian bawah gambar sedikit menimpa
+    // baris nama; ruang ditambah satu paragraf kosong supaya gambar yang lebih besar muat.
     if (d.ttdRid && d.ttdGambar) {
       blok[25].xml = sisipGambar(blok[25].xml, runGambarTtd(d.ttdRid, d.ttdGambar, {
-        posX: 6153 * 635 - Math.round(0.4 * EMU_CM),
-        posY: -Math.round(0.95 * EMU_CM)
+        posX: 6153 * 635 - Math.round(0.5 * EMU_CM),
+        posY: -Math.round(0.2 * EMU_CM)
       }));
+      // Tambah satu paragraf kosong di antara jabatan dan nama: ruang untuk tanda tangan + stempel
+      blok.splice(26, 0, { jenis: 'p', xml: blok[26].xml });
     }
     return blok;
   });
@@ -375,7 +363,7 @@ async function buatDokumenWord(jenis, data) {
 
   // Formulir ditandatangani Kaprodi -> sertakan gambar tanda tangan + stempel (jika ada)
   if (jenis === 'formulir') {
-    const img = muatGambarTtd();
+    const img = muatTtd();
     if (img) {
       zip.file('word/media/ttd.png', img.buf);
       let rels = await zip.file('word/_rels/document.xml.rels').async('string');

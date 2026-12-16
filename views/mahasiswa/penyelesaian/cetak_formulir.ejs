@@ -17,14 +17,14 @@
     table.garis td.no { text-align: center; width: 1.3cm; }
     table.garis td.dok { text-align: center; font-weight: bold; }
     .ttd { margin-left: 9.7cm; }
-    /* Tanda tangan + stempel Kaprodi (gambar /images/ttd.png) ditumpuk di atas teks,
-       pola yang sama dengan Transkrip & Surat Tugas: area relatif setinggi jarak tanda
-       tangan, gambar absolut dengan offset negatif supaya menimpa tanggal/jabatan dan
-       sedikit nama, mix-blend-mode: multiply supaya latar putih gambar hilang dan tinta
-       menyatu dengan teks seperti tanda tangan basah + cap asli. */
+    /* Tanda tangan + stempel Kaprodi (public/images/ttd.png, sudah dipotong dari area
+       kosongnya oleh helpers/ttdHelper.js) ditumpuk di atas teks: area relatif setinggi
+       jarak tanda tangan, gambar absolut dengan offset negatif sehingga menyentuh bagian
+       bawah jabatan dan menimpa sedikit nama. mix-blend-mode: multiply menghilangkan latar
+       putih gambar sehingga tinta menyatu dengan teks seperti tanda tangan basah + cap asli. */
     .ttd-blok p { position: relative; z-index: 1; }
-    .area-ttd { position: relative; height: 2cm; margin-left: 9.7cm; }
-    .img-ttd { position: absolute; top: -1.22cm; left: -.4cm; height: 3.44cm; width: auto; z-index: 10; mix-blend-mode: multiply; }
+    .area-ttd { position: relative; height: 2.5cm; margin-left: 9.7cm; }
+    .img-ttd { position: absolute; top: -.2cm; left: -.5cm; z-index: 10; mix-blend-mode: multiply; }
     @media print { .img-ttd { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
     .kaki { position: absolute; left: 0; right: 0; bottom: .9cm; text-align: center; font-size: 8pt; }
     @media print { .kaki { position: fixed; } }
@@ -72,7 +72,7 @@
       <p class="ttd"><%= d.kota %>, <%= d.tanggalCetak %></p>
       <p class="ttd">Ketua Program Studi,</p>
       <p class="ttd"><%= d.prodi %></p>
-      <div class="area-ttd"><img src="/images/ttd.png" alt="Tanda Tangan dan Stempel Kaprodi" class="img-ttd"></div>
+      <div class="area-ttd"><% if (d.ttd) { %><img src="<%= d.ttd.src %>" alt="Tanda Tangan dan Stempel Kaprodi" class="img-ttd" style="width: <%= d.ttd.wCm %>cm; height: <%= d.ttd.hCm %>cm;"><% } %></div>
       <p class="ttd"><%= d.kaprodi.nama %></p>
       <p class="ttd">NUPTK. <%= d.kaprodi.nuptk %></p>
     </div>
