@@ -13,6 +13,16 @@ const { filterIdMahasiswaAktif } = require('../../helpers/statusMahasiswaHelper'
 const { saveGradeFinal, deleteGradeFinal, getTranskripMahasiswa, getPeriodeAktif, getHasilRubrikSemuaMahasiswa, getHasilRubrikSatuMahasiswa, getRincianTugasByMkId, saveKomponenRubrik, saveNilai, TIPE_RUBRIK_KOMPONEN } = require('../../helpers/nilaiHelper');
 const { getAllMataKuliah, getAllMahasiswa } = require('../../helpers/cache');
 const { getAngkatanFromNim } = require('../../helpers/academicHelper');
+// Dipakai untuk SINKRONISASI OTOMATIS ke e-Magang saat nilai akhir MK yang
+// berstatus PDK/Magang diinput lewat form Input Nilai biasa (lihat fungsi
+// sinkronisasiNilaiKeEmagang() & router.post('/') di bawah).
+const {
+  ITEM_NILAI_DOSEN,
+  ITEM_PENDAMPING_LAPANGAN,
+  savePenilaianDosen,
+  savePenilaianPendampingLapangan,
+  kunciNilaiMagangKeGrades
+} = require('../../helpers/nilaiMagangHelper');
 
 router.use(verifyToken);
 router.use(isAdmin);
@@ -431,7 +441,37 @@ router.post('/', async (req, res) => {
   try {
     const { isNew } = await saveGradeFinal({ userId, kodeMk, namaMk, sks, nilai, semester });
     nilaiNotif.nilaiAkhir(db, { mahasiswaId: userId, kodeMk, namaMk, nilai, semester });
-    res.redirect(`/admin/nilai/mahasiswa/${userId}/tambah?success=${isNew ? 'ditambahkan' : 'diperbarui'}`);
+
+    // ========================================================================
+    // SINKRONISASI OTOMATIS KE E-MAGANG
+    // Kalau MK yang baru diberi nilai ini adalah PDK/Magang (isPDK === true)
+    // dan mahasiswa punya periode magang yang masih berjalan untuk PDK itu,
+    // nilai yang baru diinput (mis. 90) otomatis dipakai juga sebagai Nilai
+    // Dosen Pembimbing DAN Nilai Pendamping Lapangan, lalu periode magangnya
+    // langsung dikunci/diselesaikan - supaya admin tidak perlu lagi mengisi
+    // form penilaian 18+10 indikator secara terpisah kalau nilai akhirnya
+    // sudah diinput lewat sini. Kalau MK ini bukan PDK, atau mahasiswa tidak
+    // sedang punya periode magang aktif untuk PDK ini, fungsi ini tidak
+    // melakukan apa-apa (return null) dan tidak dianggap error.
+    // ========================================================================
+    let magangSync = null;
+    try {
+      magangSync = await sinkronisasiNilaiKeEmagang({
+        userId, kodeMk, nilai, adminId: req.user.id, adminNama: req.user.nama
+      });
+    } catch (syncError) {
+      // Nilai akhir di koleksi 'grades' TETAP tersimpan (sudah dilakukan di
+      // atas) - sinkronisasi ke e-Magang gagal tidak membatalkan itu, admin
+      // cukup diberi tahu supaya bisa cek/selesaikan manual di menu E-Magang.
+      console.error('Gagal sinkronisasi nilai ke e-Magang:', syncError);
+      req.session.error = `Nilai akhir tersimpan, tapi gagal menyinkronkan otomatis ke e-Magang: ${syncError.message}. Silakan selesaikan manual lewat menu E-Magang.`;
+    }
+
+    let successMsg = isNew ? 'ditambahkan' : 'diperbarui';
+    if (magangSync) {
+      successMsg = `${successMsg} - periode magang ${magangSync.pdkNama} otomatis diselesaikan dengan nilai ${magangSync.nilaiAkhir} (${magangSync.huruf})`;
+    }
+    res.redirect(`/admin/nilai/mahasiswa/${userId}/tambah?success=${encodeURIComponent(successMsg)}`);
   } catch (error) {
     console.error('Error menyimpan nilai akhir:', error);
     const mahasiswa = await getMahasiswaById(userId);
@@ -701,5 +741,70 @@ router.post('/:mkId/set', async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 });
+
+// ============================================================================
+// SINKRONISASI NILAI AKHIR -> E-MAGANG (lihat router.post('/') di atas)
+// ============================================================================
+
+/**
+ * Kalau MK `kodeMk` adalah MK PDK/Magang (mataKuliah.isPDK === true) dan
+ * mahasiswa `userId` masih punya periode magang berstatus 'active'/'locked'
+ * untuk PDK tersebut, maka:
+ *   1. Isi OTOMATIS Nilai Dosen Pembimbing (semua indikator ITEM_NILAI_DOSEN)
+ *      dengan angka yang sama dengan nilai akhir yang baru diinput admin.
+ *   2. Isi OTOMATIS Nilai Pendamping Lapangan (semua indikator
+ *      ITEM_PENDAMPING_LAPANGAN) dengan angka yang sama.
+ *   3. Kunci nilai akhir magang (kunciNilaiMagangKeGrades) - ini yang membuat
+ *      periode magangnya berubah status jadi 'completed' (SELESAI) dan nilai
+ *      akhirnya masuk ke KHS/Transkrip.
+ *
+ * Mengembalikan null (tanpa melakukan apa-apa) kalau:
+ *   - MK dengan kode `kodeMk` tidak ditemukan, atau bukan MK PDK, ATAU
+ *   - mahasiswa tidak sedang punya periode magang aktif untuk PDK ini
+ *     (mis. memang belum pernah mulai magang - tidak ada yang perlu
+ *     "diselesaikan").
+ *
+ * PENTING - sengaja MELEWATI prasyarat normal alur e-Magang (biasanya Dosen
+ * PA baru boleh menilai setelah logbook dikunci & laporan di-ACC): di sini
+ * admin sedang menginput nilai akhir secara manual lewat menu Input Nilai
+ * biasa, jadi dianggap admin sudah yakin magang mahasiswa ini memang selesai
+ * dan semua syaratnya sudah terpenuhi di luar sistem. Nilai Dosen PA &
+ * Nilai Pendamping Lapangan yang terisi lewat jalur ini akan tercatat
+ * sebagai "diisi oleh Admin" (dicatatanya), bukan oleh Dosen PA/pendamping
+ * yang sesungguhnya.
+ */
+async function sinkronisasiNilaiKeEmagang({ userId, kodeMk, nilai, adminId, adminNama }) {
+  const angka = parseFloat(nilai);
+  if (!userId || !kodeMk || isNaN(angka)) return null;
+
+  const mkSnap = await db.collection('mataKuliah').where('kode', '==', kodeMk).limit(1).get();
+  if (mkSnap.empty) return null;
+  const mkDoc = mkSnap.docs[0];
+  const mk = mkDoc.data();
+  if (mk.isPDK !== true) return null; // bukan MK Magang/PDK, tidak perlu disinkronkan
+
+  const pdkId = mkDoc.id;
+  const periodeSnap = await db.collection('magangPeriod')
+    .where('mahasiswaId', '==', userId)
+    .where('pdkId', '==', pdkId)
+    .where('status', 'in', ['active', 'locked'])
+    .limit(1)
+    .get();
+  if (periodeSnap.empty) return null; // tidak ada periode magang yang sedang berjalan untuk PDK ini
+
+  const periode = periodeSnap.docs[0].data();
+  const catatanOtomatis = `Diisi otomatis dari Input Nilai (nilai akhir: ${angka}) oleh ${adminNama || 'Admin'}`;
+
+  const itemDosen = {};
+  ITEM_NILAI_DOSEN.forEach(it => { itemDosen[it.key] = angka; });
+  await savePenilaianDosen(userId, pdkId, itemDosen, adminId, catatanOtomatis);
+
+  const itemLapangan = {};
+  ITEM_PENDAMPING_LAPANGAN.forEach(it => { itemLapangan[it.key] = angka; });
+  await savePenilaianPendampingLapangan(userId, pdkId, itemLapangan, adminId, catatanOtomatis);
+
+  const hasil = await kunciNilaiMagangKeGrades(userId, pdkId, adminId);
+  return { pdkNama: periode.pdkNama || mk.nama, nilaiAkhir: hasil.nilaiAkhir, huruf: hasil.huruf };
+}
 
 module.exports = router;
