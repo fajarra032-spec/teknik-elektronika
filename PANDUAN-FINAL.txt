@@ -99,3 +99,11 @@ Sitemap anti-XML-rusak (16 Des 2026)
 Jaringan tautan ke PMB (16 Des 2026)
   - views/berita_detail.ejs: di akhir setiap berita ada kotak "Tertarik kuliah di Teknik Elektronika? -> Lihat Info PMB"
     menuju /pmb?utm_source=berita&utm_medium=cta_artikel (canonical /pmb tidak berubah; parameter utm dibuang dari canonical).
+
+PMB seluruh Politeknik Dewantara, Teknik Elektronika diprioritaskan (16 Des 2026)
+  - Judul, deskripsi, kata kunci, FAQ, nama di data terstruktur, hashtag & teks bagikan kini berkerangka
+    "PMB Politeknik Dewantara" (7 prodi: 3 D3 + 4 Sarjana Terapan).
+  - Teknik Elektronika diprioritaskan: kartu tampil PERTAMA di daftar D3, border emas + pita "Prioritas",
+    deskripsi Google & judul tab menyebut "D3 Teknik Elektronika", FAQ khusus "Apakah ada program studi Teknik Elektronika...".
+  - "PMB Elektronika" tetap ada sebagai kata kunci/alias/hashtag (#PMBElektronika), bukan sebagai judul utama.
+  - Kotak ajakan di akhir berita: "Tertarik kuliah di Politeknik Dewantara?".

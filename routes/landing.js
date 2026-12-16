@@ -965,12 +965,12 @@ router.get('/pmb', async (req, res) => {
   const sppTermurah = Math.min(...cfg.prodi.map(p => p.spp));
   const periode = `${cfg.gelombang} ${cfg.tahunAkademik}`;
   res.render('landing/pmb', {
-    title: `PMB Elektronika ${cfg.tahunAkademik} ${cfg.gelombang} - Pendaftaran Politeknik Dewantara`,
-    titleFull: cfg.sudahTutup ? `Pendaftaran Mahasiswa Baru Politeknik Dewantara ${cfg.tahunAkademik} - PMB Elektronika` : `Pendaftaran Mahasiswa Baru Politeknik Dewantara ${cfg.tahunAkademik} Dibuka - Daftar di Sini (PMB Elektronika)`,
+    title: `PMB Politeknik Dewantara ${cfg.tahunAkademik} ${cfg.gelombang}`,
+    titleFull: cfg.sudahTutup ? `Pendaftaran Mahasiswa Baru Politeknik Dewantara ${cfg.tahunAkademik} - PMB Politeknik Dewantara` : `Pendaftaran Mahasiswa Baru Politeknik Dewantara ${cfg.tahunAkademik} Dibuka - Daftar di Sini | D3 Teknik Elektronika & Prodi Lain`,
     description: cfg.sudahTutup
-      ? `Pendaftaran mahasiswa baru Politeknik Dewantara Palopo ${cfg.gelombang} TA ${cfg.tahunAkademik} ditutup pada ${cfg.tutupTeks}. Lihat program studi, biaya, beasiswa, dan info gelombang berikutnya (PMB Elektronika).`
-      : `Pendaftaran mahasiswa baru Politeknik Dewantara Palopo ${cfg.gelombang} TA ${cfg.tahunAkademik} dibuka${cfg.tutupTeks ? ' sampai ' + cfg.tutupTeks : ''}. Daftar di sini secara online (PMB Elektronika): ${jumlahD3} prodi D3 dan ${jumlahD4} prodi Sarjana Terapan, SPP mulai ${rupiahPmb(sppTermurah)}, biaya pendaftaran ${rupiahPmb(cfg.biayaPendaftaran)} + minimal ${cfg.sppMinPersen}% SPP, tersedia beasiswa.`,
-    keywords: `pendaftaran mahasiswa baru Politeknik Dewantara dibuka, daftar di sini PMB Politeknik Dewantara, daftar kuliah Politeknik Dewantara online, info PMB Politeknik Dewantara, PMB Elektronika, PMB Elektronika Politeknik Dewantara, pendaftaran PMB Elektronika, PMB Politeknik Dewantara ${cfg.tahunAkademik}, pendaftaran mahasiswa baru Palopo, Politeknik Dewantara Palopo, Polidewa, D3 Teknik Elektronika, kuliah D3 Palopo, kuliah Teknik Elektronika Palopo, beasiswa KIP Kuliah Palopo, Sarjana Terapan, Teknik Sipil, Mesin Otomotif`,
+      ? `Pendaftaran mahasiswa baru Politeknik Dewantara Palopo ${cfg.gelombang} TA ${cfg.tahunAkademik} ditutup pada ${cfg.tutupTeks}. Lihat program studi (termasuk D3 Teknik Elektronika), biaya, beasiswa, dan info gelombang berikutnya.`
+      : `Pendaftaran mahasiswa baru Politeknik Dewantara Palopo ${cfg.gelombang} TA ${cfg.tahunAkademik} dibuka${cfg.tutupTeks ? ' sampai ' + cfg.tutupTeks : ''}. Daftar di sini secara online: ${jumlahD3} prodi D3 (termasuk Teknik Elektronika) dan ${jumlahD4} prodi Sarjana Terapan, SPP mulai ${rupiahPmb(sppTermurah)}, biaya pendaftaran ${rupiahPmb(cfg.biayaPendaftaran)} + minimal ${cfg.sppMinPersen}% SPP, tersedia beasiswa.`,
+    keywords: `PMB Politeknik Dewantara, pendaftaran Politeknik Dewantara, pendaftaran mahasiswa baru Politeknik Dewantara dibuka, daftar di sini PMB Politeknik Dewantara ${cfg.tahunAkademik}, PMB Teknik Elektronika, PMB Elektronika Politeknik Dewantara, D3 Teknik Elektronika Palopo, kuliah Teknik Elektronika Palopo, pendaftaran mahasiswa baru Palopo, Politeknik Dewantara Palopo, Polidewa, kuliah vokasi Palopo, beasiswa KIP Kuliah Palopo, Teknik Sipil, Mesin Otomotif, Sarjana Terapan`,
     ogImage: cfg.flyerUrl ? base + cfg.flyerUrl : undefined,
     ogImageAlt: `Flyer Penerimaan Mahasiswa Baru ${periode} Politeknik Dewantara`,
     pmbCfg: cfg,

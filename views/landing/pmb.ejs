@@ -45,14 +45,16 @@
       a: cfg.sudahTutup
         ? 'Pendaftaran mahasiswa baru Politeknik Dewantara ' + periode + ' sudah ditutup' + (cfg.tutupTeks ? ' pada ' + cfg.tutupTeks : '') + '. Pantau halaman ini dan Instagram @pmbpoliteknikdewantara untuk informasi gelombang berikutnya.'
         : 'Ya, pendaftaran mahasiswa baru Politeknik Dewantara ' + periode + ' dibuka' + (cfg.tutupTeks ? ' sampai ' + cfg.tutupTeks : '') + '. Daftar di sini: isi formulir pada bagian Pendaftaran Online di halaman ini, unggah bukti transfer biaya pendaftaran, lalu konfirmasi ke panitia PMB melalui WhatsApp ' + pmb.kontak.tampil + '.' },
-    { q: 'Apa itu PMB Elektronika Politeknik Dewantara?',
-      a: 'PMB Elektronika adalah penerimaan mahasiswa baru Politeknik Dewantara Palopo yang informasinya dikelola Program Studi Teknik Elektronika, untuk periode ' + periode + '. Halaman ini memuat daftar program studi, biaya pendaftaran dan SPP, informasi beasiswa, serta formulir pendaftaran online.' },
-    { q: 'Apakah pendaftaran PMB Elektronika bisa dilakukan online?',
+    { q: 'Apa itu PMB Politeknik Dewantara?',
+      a: 'PMB Politeknik Dewantara adalah penerimaan mahasiswa baru seluruh program studi Politeknik Dewantara Palopo untuk periode ' + periode + ', yaitu ' + cfg.prodi.filter(p => p.jenjang === 'd3').length + ' program Diploma Tiga dan ' + cfg.prodi.filter(p => p.jenjang === 'd4').length + ' program Sarjana Terapan, termasuk D3 Teknik Elektronika. Halaman ini memuat daftar program studi, biaya pendaftaran dan SPP, informasi beasiswa, serta formulir pendaftaran online.' },
+    { q: 'Apakah ada program studi Teknik Elektronika di Politeknik Dewantara?',
+      a: 'Ada. Politeknik Dewantara membuka program Diploma Tiga (D3) Teknik Elektronika bergelar A.Md.T pada PMB ' + periode + '. Pilih Teknik Elektronika pada formulir pendaftaran online di halaman ini, atau tanyakan langsung ke panitia PMB melalui WhatsApp ' + pmb.kontak.tampil + '.' },
+    { q: 'Apakah pendaftaran PMB Politeknik Dewantara bisa dilakukan online?',
       a: 'Bisa. Isi formulir pendaftaran online di halaman ini, unggah bukti transfer biaya pendaftaran, lalu konfirmasi ke panitia PMB melalui WhatsApp ' + pmb.kontak.tampil + '.' },
-    ...(cfg.tutupTeks ? [{ q: 'Sampai kapan pendaftaran PMB Elektronika ' + periode + ' dibuka?',
+    ...(cfg.tutupTeks ? [{ q: 'Sampai kapan pendaftaran PMB Politeknik Dewantara ' + periode + ' dibuka?',
       a: cfg.sudahTutup
-        ? 'Pendaftaran PMB Elektronika ' + periode + ' ditutup pada ' + cfg.tutupTeks + '. Pantau halaman ini dan Instagram @pmbpoliteknikdewantara untuk informasi gelombang berikutnya.'
-        : 'Pendaftaran PMB Elektronika ' + periode + ' dibuka sampai ' + cfg.tutupTeks + '. Daftar sebelum tanggal tersebut melalui formulir pendaftaran online di halaman ini.' }] : []),
+        ? 'Pendaftaran PMB Politeknik Dewantara ' + periode + ' ditutup pada ' + cfg.tutupTeks + '. Pantau halaman ini dan Instagram @pmbpoliteknikdewantara untuk informasi gelombang berikutnya.'
+        : 'Pendaftaran PMB Politeknik Dewantara ' + periode + ' dibuka sampai ' + cfg.tutupTeks + '. Daftar sebelum tanggal tersebut melalui formulir pendaftaran online di halaman ini.' }] : []),
     { q: 'Apa saja program studi yang dibuka pada PMB Politeknik Dewantara ' + periode + '?',
       a: 'Program Diploma Tiga (A.Md.T): ' + daftarNama(pmb.d3.map(p => p.nama)) + '. Program Sarjana Terapan: ' + daftarNama(pmb.d4.map(p => p.nama + ' (' + p.gelar + ')')) + '.' },
     { q: 'Berapa biaya pendaftaran dan SPP di Politeknik Dewantara?',
@@ -84,12 +86,12 @@
       '@type': 'WebPage',
       '@id': BASE + '/pmb',
       url: BASE + '/pmb',
-      name: 'PMB Elektronika Politeknik Dewantara ' + pmb.gelombang + ' ' + pmb.tahunAkademik,
-      alternateName: ['PMB Elektronika', 'PMB Politeknik Dewantara', 'Pendaftaran Mahasiswa Baru Politeknik Dewantara', 'Daftar di Sini - PMB Politeknik Dewantara'],
+      name: 'PMB Politeknik Dewantara ' + pmb.gelombang + ' ' + pmb.tahunAkademik,
+      alternateName: ['PMB Politeknik Dewantara', 'Pendaftaran Mahasiswa Baru Politeknik Dewantara', 'Daftar di Sini - PMB Politeknik Dewantara', 'PMB Teknik Elektronika Politeknik Dewantara', 'PMB Elektronika'],
       description: 'Pendaftaran mahasiswa baru Politeknik Dewantara ' + periode + (cfg.sudahTutup ? ' ditutup' : ' dibuka') + (cfg.tutupTeks ? (cfg.sudahTutup ? ' pada ' : ' sampai ') + cfg.tutupTeks : '') + '.',
       dateModified: cfg.updatedAt || undefined,
       potentialAction: cfg.sudahTutup ? undefined : { '@type': 'RegisterAction', name: 'Daftar mahasiswa baru Politeknik Dewantara', target: BASE + '/pmb#pendaftaran' },
-      keywords: 'PMB Elektronika, PMB Politeknik Dewantara, pendaftaran mahasiswa baru Palopo',
+      keywords: 'PMB Politeknik Dewantara, pendaftaran Politeknik Dewantara, PMB Teknik Elektronika, D3 Teknik Elektronika Palopo, pendaftaran mahasiswa baru Palopo',
       inLanguage: 'id-ID',
       primaryImageOfPage: pmb.flyerUrl ? BASE + pmb.flyerUrl : undefined,
       isPartOf: { '@type': 'WebSite', name: 'Teknik Elektronika Politeknik Dewantara', url: BASE },
@@ -506,10 +508,10 @@
 
             <div class="jenjang-label"><i class="bi bi-diagram-3-fill"></i> Diploma Tiga (A.Md.T)</div>
             <div class="row g-3 mb-4">
-                <% pmb.d3.forEach(function(p){ %>
+                <% pmb.d3.slice().sort(function(a, b){ return (b.nama === 'Teknik Elektronika') - (a.nama === 'Teknik Elektronika'); }).forEach(function(p){ %>
                 <div class="col-sm-6 col-lg-4">
                     <div class="prodi-card <%= p.nama === 'Teknik Elektronika' ? 'highlight' : '' %>">
-                        
+                        <% if (p.nama === 'Teknik Elektronika') { %><span class="ribbon"><i class="bi bi-star-fill me-1"></i>Prioritas</span><% } %>
                         <div class="p-ico"><i class="bi <%= p.icon %>"></i></div>
                         <h3><%= p.nama %></h3>
                         <span class="gelar">Gelar: A.Md.T</span>
@@ -653,14 +655,14 @@
         <!-- ===== BAGIKAN & HASHTAG ===== -->
         <%
           var thn = String(pmb.tahunAkademik || '').slice(0, 4);
-          var tagList = ['PMBElektronika', 'PMBPoliteknikDewantara', 'PoliteknikDewantara', 'Polidewa', 'KuliahDiPalopo', 'D3TeknikElektronika', 'BeasiswaKIPKuliah', 'KuliahVokasi'];
-          if (thn) tagList.splice(2, 0, 'PMB' + thn);
-          var teksBagi = 'PMB Elektronika Politeknik Dewantara ' + periode + ' sudah dibuka! Info biaya, program studi, beasiswa & daftar online: https://elektronika.polidewa.ac.id/pmb ' + tagList.map(function (t) { return '#' + t; }).join(' ');
+          var tagList = ['PMBPoliteknikDewantara', 'PoliteknikDewantara', 'PMBElektronika', 'D3TeknikElektronika', 'Polidewa', 'KuliahDiPalopo', 'BeasiswaKIPKuliah', 'KuliahVokasi'];
+          if (thn) tagList.splice(1, 0, 'PMB' + thn);
+          var teksBagi = 'PMB Politeknik Dewantara ' + periode + ' sudah dibuka (termasuk D3 Teknik Elektronika)! Info biaya, program studi, beasiswa & daftar online: https://elektronika.polidewa.ac.id/pmb ' + tagList.map(function (t) { return '#' + t; }).join(' ');
         %>
         <section class="pmb-section" id="bagikan">
             <div class="sec-head">
                 <div class="tag">Bagikan</div>
-                <h2>Bantu teman menemukan PMB Elektronika</h2>
+                <h2>Bantu teman menemukan PMB Politeknik Dewantara</h2>
             </div>
             <div class="d-flex flex-wrap gap-2 justify-content-center mb-3">
                 <% tagList.forEach(function (t) { %>
