@@ -193,6 +193,15 @@ let sitemapBuilding = null;
 const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 jam
 const RETRY_SITEMAP_GAGAL = 5 * 60 * 1000;  // 5 menit
 
+// Jaring pengaman terakhir: pastikan XML selalu well-formed, apa pun isi datanya.
+// - membuang karakter kontrol yang dilarang XML 1.0
+// - mengubah '&' mentah menjadi '&amp;' TANPA meng-escape ulang entitas yang sudah benar (&amp; &lt; &#39; dst.)
+function bersihkanXml(xml) {
+  return String(xml)
+    .replace(/[^\x09\x0A\x0D\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+    .replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;');
+}
+
 async function buildSitemapXml() {
   const baseUrl = 'https://elektronika.polidewa.ac.id';
   const today = new Date().toISOString().split('T')[0];
@@ -219,6 +228,8 @@ async function buildSitemapXml() {
 
   // Escape karakter khusus XML (mis. & pada URL gambar Drive)
   const esc = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  // Segmen path URL: decode dulu lalu encode -> hasil sama untuk slug mentah maupun yang sudah ter-encode (tidak ganda)
+  const seg = (v) => { let t = String(v == null ? '' : v); try { t = decodeURIComponent(t); } catch (_) { /* biarkan apa adanya */ } return encodeURIComponent(t); };
 
   // Info /pmb dinamis: lastmod = terakhir admin mengubah pengaturan, + flyer untuk Google Images
   let pmbInfo = null;
@@ -231,7 +242,7 @@ async function buildSitemapXml() {
   // Google menganggap tanggal itu tidak dapat dipercaya)
   staticUrls.forEach(item => {
     xml += '  <url>\n';
-    xml += `    <loc>${baseUrl}${item.url}</loc>\n`;
+    xml += `    <loc>${esc(baseUrl + item.url)}</loc>\n`;
     if (item.url === '/pmb' && pmbInfo) {
       const lm = pmbInfo.updatedAt ? new Date(pmbInfo.updatedAt) : null;
       if (lm && !isNaN(lm.getTime())) xml += `    <lastmod>${lm.toISOString().split('T')[0]}</lastmod>\n`;
@@ -295,7 +306,7 @@ async function buildSitemapXml() {
         // createdAt/updatedAt adalah string ISO, bukan Firestore Timestamp
         const lastmod = toDate(data.updatedAt) || toDate(data.createdAt) || today;
         xml += '  <url>\n';
-        xml += `    <loc>${baseUrl}/berita/${slug}</loc>\n`;
+        xml += `    <loc>${esc(baseUrl + '/berita/' + seg(slug))}</loc>\n`;
         xml += `    <lastmod>${lastmod}</lastmod>\n`;
         xml += '    <changefreq>weekly</changefreq>\n';
         xml += '    <priority>0.8</priority>\n';
@@ -312,7 +323,7 @@ async function buildSitemapXml() {
         const data = doc.data();
         const lastmod = toDate(data.approvedAt) || toDate(data.updatedAt) || toDate(data.createdAt) || today;
         xml += '  <url>\n';
-        xml += `    <loc>${baseUrl}/elk-library/${doc.id}</loc>\n`;
+        xml += `    <loc>${esc(baseUrl + '/elk-library/' + seg(doc.id))}</loc>\n`;
         xml += `    <lastmod>${lastmod}</lastmod>\n`;
         xml += `    <changefreq>${hasil.col.changefreq}</changefreq>\n`;
         xml += `    <priority>${hasil.col.priority}</priority>\n`;
@@ -322,11 +333,11 @@ async function buildSitemapXml() {
   }
 
   xml += '</urlset>';
-  return { xml, lengkap };
+  return { xml: bersihkanXml(xml), lengkap };
 }
 
 app.get('/sitemap.xml', async (req, res) => {
-  res.header('Content-Type', 'application/xml');
+  res.header('Content-Type', 'application/xml; charset=utf-8');
 
   // Cache masih berlaku -> kirim langsung (0 read)
   if (sitemapCache && (Date.now() - sitemapCacheTime) < CACHE_DURATION) {

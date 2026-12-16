@@ -85,3 +85,13 @@ Tampilan berita (16 Des 2026)
     Keterangan gambar (opsional -> <figcaption>), dan "Galeri" untuk beberapa gambar berdampingan.
   - Di HP semua gambar isi tetap lebih kecil dari sampul (kecil 62%, lainnya 88%); galeri 2-3 kolom.
   - Berita lama yang sudah berisi <img> biasa otomatis memakai gaya bawaan yang baru.
+
+Sitemap anti-XML-rusak (16 Des 2026)
+  - Semua <loc> kini di-escape; slug berita/ELK di-encode idempoten (tidak ganda).
+  - bersihkanXml(): jaring pengaman terakhir (buang karakter kontrol, '&' mentah -> &amp; tanpa escape ganda).
+  - Content-Type sitemap: application/xml; charset=utf-8.
+  - Uji di server setelah restart:
+      curl -s https://elektronika.polidewa.ac.id/sitemap.xml | python3 -c "import sys,xml.etree.ElementTree as E; r=E.fromstring(sys.stdin.read()); print('XML VALID', len(r), 'URL')"
+      curl -s https://elektronika.polidewa.ac.id/sitemap.xml | grep -c "&sz"      # harus 0 pada &sz mentah; yang benar tertulis &amp;sz
+      grep -n "const esc" /mnt/storage/projects/teknik-elektronika/app.js       # harus ada
+  - Search Console > Peta Situs > kirim ulang sitemap.xml.
