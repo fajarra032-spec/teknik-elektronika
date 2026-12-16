@@ -95,3 +95,7 @@ Sitemap anti-XML-rusak (16 Des 2026)
       curl -s https://elektronika.polidewa.ac.id/sitemap.xml | grep -c "&sz"      # harus 0 pada &sz mentah; yang benar tertulis &amp;sz
       grep -n "const esc" /mnt/storage/projects/teknik-elektronika/app.js       # harus ada
   - Search Console > Peta Situs > kirim ulang sitemap.xml.
+
+Jaringan tautan ke PMB (16 Des 2026)
+  - views/berita_detail.ejs: di akhir setiap berita ada kotak "Tertarik kuliah di Teknik Elektronika? -> Lihat Info PMB"
+    menuju /pmb?utm_source=berita&utm_medium=cta_artikel (canonical /pmb tidak berubah; parameter utm dibuang dari canonical).

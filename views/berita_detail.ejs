@@ -222,6 +222,30 @@
     box-shadow: var(--shadow-sm);
   }
 
+  /* ===== Ajakan ke halaman PMB (di akhir berita) ===== */
+  .cta-pmb {
+    margin: 2.2rem 0 1.6rem;
+    padding: clamp(1.1rem, 4vw, 1.6rem);
+    border-radius: 20px;
+    background: linear-gradient(135deg, #0f4c75 0%, #2193b0 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    flex-wrap: wrap;
+  }
+  .cta-pmb h3 { margin: 0 0 .3rem; font-size: clamp(1.05rem, 3vw, 1.3rem); font-weight: 700; color: #fff; }
+  .cta-pmb p { margin: 0; font-size: .92rem; color: rgba(255,255,255,.88); line-height: 1.5; }
+  .cta-pmb .btn-cta-pmb {
+    background: #fbbf24; color: #1e293b; font-weight: 700;
+    border-radius: 50px; padding: .6rem 1.4rem; text-decoration: none;
+    white-space: nowrap; box-shadow: 0 8px 20px rgba(251,191,36,.35);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .cta-pmb .btn-cta-pmb:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(251,191,36,.5); color: #1e293b; }
+  @media (max-width: 576px) { .cta-pmb .btn-cta-pmb { width: 100%; text-align: center; } }
+
   /* ===== MEDIA QUERY LENGKAP (SESUAI LANDING) ===== */
   @media (max-width: 768px) {
     .berita-card {
@@ -354,6 +378,15 @@
       %>
       <%- isiHTML %>
     </div>
+
+    <!-- Ajakan ke halaman PMB: tautan internal dari tiap berita -->
+    <aside class="cta-pmb" aria-label="Informasi pendaftaran mahasiswa baru">
+      <div>
+        <h3>Tertarik kuliah di Teknik Elektronika?</h3>
+        <p>Lihat informasi pendaftaran mahasiswa baru Politeknik Dewantara: program studi, biaya, beasiswa, dan cara mendaftar.</p>
+      </div>
+      <a class="btn-cta-pmb" href="/pmb?utm_source=berita&amp;utm_medium=cta_artikel" title="Pendaftaran Mahasiswa Baru Politeknik Dewantara - Daftar di Sini">Lihat Info PMB <i class="bi bi-arrow-right-circle ms-1"></i></a>
+    </aside>
 
     <!-- Tombol kembali -->
     <div class="text-center">
