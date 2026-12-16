@@ -4,6 +4,7 @@ const router = express.Router();
 const { verifyToken, isAdmin } = require('../../middleware/auth');
 const { db } = require('../../config/firebaseAdmin');
 const magangNotif = require('../../helpers/magangNotifHelper');
+const { getNamaPerusahaanMagang, formatJudulLaporan } = require('../../helpers/laporanJudulHelper');
 
 router.use(verifyToken);
 router.use(isAdmin);
@@ -101,36 +102,61 @@ router.get('/mahasiswa/:id', async (req, res) => {
 });
 
 // ============================================================================
-// UPDATE STATUS LAPORAN (beserta catatan)
+// ACC / REVISI / KEMBALIKAN KE MENUNGGU (admin) - setara jalur Dosen PA
 // ============================================================================
-// routes/admin/laporanMagang.js
+// Admin dapat meng-ACC laporan mewakili Dosen PA (mis. dosen berhalangan atau
+// laporan sudah diperiksa di luar sistem). Efeknya SAMA dengan ACC dosen
+// (routes/dosen/laporanReview.js): laporan otomatis tampil di ELK Library,
+// dihitung sebagai "laporan di-ACC" untuk syarat penilaian Dosen PA dan syarat
+// pengajuan seminar, dan mahasiswa mendapat notifikasi + catatan.
+//   status: 'approved' (ACC) | 'revisi' (kembalikan, 'rejected' lama dipetakan
+//           ke sini) | 'submitted' (kembalikan ke Menunggu, tanpa notifikasi)
 router.post('/:id/status', async (req, res) => {
   try {
-    const { status, catatan } = req.body;
+    let { status } = req.body;
+    const catatan = String(req.body.catatan || '').trim().slice(0, 1000);
+    if (status === 'rejected') status = 'revisi'; // kompatibel dengan nilai lama di form
+    if (!['approved', 'revisi', 'submitted'].includes(status)) return res.status(400).send('Status tidak valid');
+
     const docRef = db.collection('laporanMagang').doc(req.params.id);
     const doc = await docRef.get();
     if (!doc.exists) return res.status(404).send('Laporan tidak ditemukan');
-    const userId = doc.data().userId;
+    const d = doc.data();
+    const userId = d.userId;
+    const now = new Date().toISOString();
+    const namaAdmin = req.user.nama || 'Admin';
 
-    const updateData = {
-      status,
-      catatanAdmin: catatan || '',
-      updatedAt: new Date().toISOString()
-    };
+    const updateData = { status, catatanAdmin: catatan, updatedAt: now };
 
-    // Jika status menjadi 'approved', tambahkan approvedAt
     if (status === 'approved') {
-      updateData.approvedAt = new Date().toISOString();
+      // Catatan admin sampai ke mahasiswa lewat catatanPembimbing (field yang dibaca halaman mahasiswa).
+      if (catatan) updateData.catatanPembimbing = catatan;
+      const perusahaan = await getNamaPerusahaanMagang(userId, d.laporanKe);
+      const judulPublik = d.judulPublik || d.judul || formatJudulLaporan(d.laporanKe, perusahaan);
+      const abstrakInput = String(req.body.abstrak || '').trim().slice(0, 3000);
+      updateData.approvedAt = now;
+      updateData.approvedBy = req.user.id;
+      updateData.approvedByRole = 'admin';
+      updateData.judul = d.judul || judulPublik;
+      updateData.judulPublik = judulPublik;
+      updateData.abstrak = abstrakInput || d.abstrak ||
+        `Laporan magang ${d.nama || ''}${d.nim ? ' (NIM ' + d.nim + ')' : ''}${perusahaan ? ' di ' + perusahaan : ''}, Program Studi Teknik Elektronika Politeknik Dewantara.`;
+      updateData.pembimbing = d.pembimbing || d.pembimbingNama || '';
+      updateData.tahun = d.tahun || new Date().getFullYear();
+      updateData.publishedToLibrary = true;
     } else {
-      // Jika status bukan approved, hapus approvedAt (opsional, agar tidak muncul di library)
+      // revisi / menunggu: tarik dari ELK Library
+      if (status === 'revisi' && catatan) updateData.catatanPembimbing = catatan;
       updateData.approvedAt = null;
+      updateData.approvedByRole = null;
+      updateData.publishedToLibrary = false;
     }
 
     await docRef.update(updateData);
     if (['approved', 'revisi'].includes(status)) {
-      magangNotif.laporanDireview(db, { mahasiswaId: userId, laporanKe: doc.data().laporanKe, status, catatan, oleh: req.user.nama || 'Admin' });
+      magangNotif.laporanDireview(db, { mahasiswaId: userId, laporanKe: d.laporanKe, status, catatan, oleh: namaAdmin });
     }
-    res.redirect(`/admin/laporan-magang/mahasiswa/${userId}?success=updated`);
+    res.redirect(`/admin/laporan-magang/mahasiswa/${userId}?success=${status === 'approved' ? 'approved' : 'updated'}`);
   } catch (error) {
     console.error('Error update status:', error);
     res.status(500).send('Gagal update status');
@@ -215,7 +241,9 @@ router.post('/:id/approve', async (req, res) => {
       tahun: parseInt(tahun) || new Date().getFullYear(),
       status: 'approved',
       approvedAt: new Date().toISOString(),
-      approvedBy: req.user.id
+      approvedBy: req.user.id,
+      approvedByRole: 'admin',
+      publishedToLibrary: true
     });
     db.collection('laporanMagang').doc(req.params.id).get().then((d) => {
       if (d.exists) magangNotif.laporanDireview(db, { mahasiswaId: d.data().userId, laporanKe: d.data().laporanKe, status: 'approved', oleh: req.user.nama || 'Admin' });

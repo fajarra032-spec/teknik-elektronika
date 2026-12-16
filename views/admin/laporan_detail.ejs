@@ -12,6 +12,11 @@
     <i class="bi bi-check-circle-fill me-2"></i>Status laporan berhasil diperbarui.
     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
   </div>
+<% } else if (typeof success !== 'undefined' && success === 'approved') { %>
+  <div class="alert alert-success alert-dismissible fade show" role="alert">
+    <i class="bi bi-check-circle-fill me-2"></i>Laporan di-ACC dan otomatis tampil di ELK Library. Mahasiswa sudah diberi notifikasi.
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
 <% } else if (typeof success !== 'undefined' && success === 'deleted') { %>
   <div class="alert alert-success alert-dismissible fade show" role="alert">
     <i class="bi bi-check-circle-fill me-2"></i>Laporan berhasil dihapus.
@@ -264,13 +269,14 @@
           <span class="badge-status 
             <%= laporan.status === 'submitted' ? 'badge-submitted' : '' %>
             <%= laporan.status === 'approved' ? 'badge-approved' : '' %>
-            <%= laporan.status === 'rejected' ? 'badge-rejected' : '' %>">
+            <%= (laporan.status === 'rejected' || laporan.status === 'revisi') ? 'badge-rejected' : '' %>">
             <i class="bi 
               <%= laporan.status === 'submitted' ? 'bi-hourglass-split' : '' %>
               <%= laporan.status === 'approved' ? 'bi-check-circle' : '' %>
-              <%= laporan.status === 'rejected' ? 'bi-x-circle' : '' %>">
+              <%= (laporan.status === 'rejected' || laporan.status === 'revisi') ? 'bi-x-circle' : '' %>">
             </i>
-            <%= laporan.status === 'submitted' ? 'Menunggu' : (laporan.status === 'approved' ? 'Disetujui' : (laporan.status === 'rejected' ? 'Ditolak' : laporan.status)) %>
+            <%= laporan.status === 'submitted' ? 'Menunggu' : (laporan.status === 'approved' ? 'Disetujui' : ((laporan.status === 'rejected' || laporan.status === 'revisi') ? 'Perlu Revisi' : laporan.status)) %>
+            <% if (laporan.status === 'approved' && laporan.approvedByRole === 'admin') { %><small class="ms-1">(oleh Admin)</small><% } %>
           </span>
         <% } %>
       </div>
@@ -297,17 +303,32 @@
           </div>
           <div class="col-md-5">
             <form method="POST" action="/admin/laporan-magang/<%= laporan.id %>/status" class="mb-2">
-              <div class="input-group">
-                <select name="status" class="form-select" style="border-radius: 50px 0 0 50px;">
-                  <option value="submitted" <%= laporan.status === 'submitted' ? 'selected' : '' %>>Menunggu</option>
-                  <option value="approved" <%= laporan.status === 'approved' ? 'selected' : '' %>>Disetujui</option>
-                  <option value="rejected" <%= laporan.status === 'rejected' ? 'selected' : '' %>>Ditolak</option>
-                </select>
-                <input type="text" name="catatan" class="form-control" placeholder="Catatan" value="<%= laporan.catatanAdmin || '' %>" style="border-radius: 0;">
-                <button type="submit" class="btn-update" style="border-radius: 0 50px 50px 0; padding: 0.5rem 1rem;">
-                  <i class="bi bi-check-lg"></i> Update
+              <label class="form-label small fw-semibold mb-1">Catatan untuk mahasiswa (opsional)</label>
+              <input type="text" name="catatan" maxlength="1000" class="form-control mb-2" placeholder="Mis. sudah diperiksa pembimbing / bagian yang perlu diperbaiki" value="<%= laporan.catatanAdmin || '' %>">
+              <div class="d-flex flex-wrap gap-2">
+                <% if (laporan.status !== 'approved') { %>
+                  <button type="submit" name="status" value="approved" class="btn btn-success" style="border-radius: 50px;"
+                          onclick="return confirm('ACC Laporan Magang <%= i %> atas nama pembimbing? Laporan akan tampil di ELK Library dan mahasiswa diberi notifikasi.');">
+                    <i class="bi bi-check-circle me-1"></i> ACC Laporan
+                  </button>
+                <% } %>
+                <button type="submit" name="status" value="revisi" class="btn btn-warning" style="border-radius: 50px;"
+                        onclick="return confirm('Kembalikan Laporan Magang <%= i %> ke mahasiswa untuk revisi?');">
+                  <i class="bi bi-arrow-counterclockwise me-1"></i> Minta Revisi
                 </button>
+                <% if (laporan.status !== 'submitted') { %>
+                  <button type="submit" name="status" value="submitted" class="btn btn-outline-secondary" style="border-radius: 50px;"
+                          onclick="return confirm('Kembalikan status ke Menunggu? (tanpa notifikasi ke mahasiswa)');">
+                    <i class="bi bi-hourglass-split me-1"></i> Set Menunggu
+                  </button>
+                <% } %>
               </div>
+              <% if (laporan.status !== 'approved') { %>
+                <details class="mt-2">
+                  <summary class="small text-muted" style="cursor:pointer;">Abstrak untuk ELK Library (opsional, diisi otomatis bila kosong)</summary>
+                  <textarea name="abstrak" rows="3" maxlength="3000" class="form-control form-control-sm mt-1" placeholder="Hanya dipakai saat tombol ACC ditekan"><%= laporan.abstrak || '' %></textarea>
+                </details>
+              <% } %>
             </form>
             <form method="POST" action="/admin/laporan-magang/<%= laporan.id %>/delete" onsubmit="return confirm('Hapus laporan ini? File di Drive juga akan dihapus.')">
               <button type="submit" class="btn-delete w-100">

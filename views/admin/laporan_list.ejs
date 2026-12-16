@@ -295,10 +295,10 @@
                           statusClass = 'badge-approved';
                           statusIcon = 'bi-check-circle';
                           statusText = 'Disetujui';
-                        } else if (laporan.status === 'rejected') {
+                        } else if (laporan.status === 'rejected' || laporan.status === 'revisi') {
                           statusClass = 'badge-rejected';
                           statusIcon = 'bi-x-circle';
-                          statusText = 'Ditolak';
+                          statusText = 'Perlu Revisi';
                         }
                       %>
                         <span class="badge-status <%= statusClass %>">

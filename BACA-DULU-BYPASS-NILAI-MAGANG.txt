@@ -30,6 +30,15 @@ APA YANG BARU
    Syarat lama tetap (Magang 1-3 selesai + 3 laporan di-ACC), tapi kini terlihat di halaman
    (daftar kekurangan + tombol "Ajukan" nonaktif) dan dilewati bila bypass seminar aktif.
 
+5. ADMIN BISA ACC LAPORAN MAGANG (mewakili Dosen PA)
+   Halaman: Admin > Laporan Magang > (pilih mahasiswa). Tiap laporan kini punya tombol
+   "ACC Laporan", "Minta Revisi", dan "Set Menunggu" + kolom catatan (+ abstrak opsional).
+   Efeknya SAMA dengan ACC dosen: laporan otomatis tampil di ELK Library, catatan sampai ke
+   mahasiswa, mahasiswa dapat notifikasi, dan laporan dihitung "di-ACC" untuk syarat penilaian
+   Dosen PA serta syarat pengajuan seminar. Ditandai "(oleh Admin)" (approvedByRole: 'admin').
+   Revisi/Menunggu menarik laporan dari ELK Library. Nilai lama 'rejected' otomatis dibaca
+   sebagai 'revisi' (badge rekap admin kini juga mengenali 'revisi').
+
 SAKLAR ENV
    LAPORAN_GATE=off   matikan gerbang upload laporan untuk semua mahasiswa
    SEMINAR_GATE=off   (sudah ada) matikan gerbang seminar untuk semua mahasiswa
@@ -42,8 +51,8 @@ PERHATIAN - URUTAN ALUR
 
 FILE BARU : helpers/bypassMagangHelper.js
 FILE TIMPA: helpers/nilaiMagangHelper.js, helpers/magangNotifHelper.js
-            routes/admin/emagang.js, routes/mahasiswa/magang.js, routes/mahasiswa/penyelesaianStudi.js
-            views/admin/emagang_mahasiswa.ejs, views/mahasiswa/magang/laporan.ejs,
+            routes/admin/emagang.js, routes/admin/laporanMagang.js, routes/mahasiswa/magang.js, routes/mahasiswa/penyelesaianStudi.js
+            views/admin/emagang_mahasiswa.ejs, views/admin/laporan_detail.ejs, views/admin/laporan_list.ejs, views/mahasiswa/magang/laporan.ejs,
             views/mahasiswa/penyelesaian/index.ejs
 ROUTE BARU (admin): POST /admin/emagang/mahasiswa/:userId/nilai-dosen-admin
                     POST /admin/emagang/mahasiswa/:userId/bypass-seminar
