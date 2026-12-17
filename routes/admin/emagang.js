@@ -9,7 +9,7 @@ const express = require('express');
 const router = express.Router();
 const { verifyToken, isAdmin } = require('../../middleware/auth');
 const { db } = require('../../config/firebaseAdmin');
-const { getAllMahasiswa } = require('../../helpers/cache');
+const { getAllMahasiswa, publicPageCache } = require('../../helpers/cache');
 const { filterEnrollmentDocsAktif } = require('../../helpers/statusMahasiswaHelper');
 const { invalidateProgressMagangHarian } = require('../../helpers/magangHelper');
 const { ITEM_PENDAMPING_LAPANGAN, daftarKategori, hitungRincian, getNilaiMagang, getNilaiDosenEfektif, savePenilaianPendampingLapangan, hitungNilaiAkhirMagang, kunciNilaiMagangKeGrades } = require('../../helpers/nilaiMagangHelper');
@@ -23,10 +23,10 @@ const {
 } = require('../../models/magangPeriodModel');
 const { getPembimbingMahasiswa } = require('../../helpers/pembimbingHelper');
 const { buildLogbookPrintData } = require('../../helpers/logbookPrintHelper');
-const { tampilkanCetakLogbook } = require('../../helpers/logbookPdfHelper');
+const { tampilkanCetakLogbook, buatPdfUrl, htmlKePdf } = require('../../helpers/logbookPdfHelper');
 const magangNotif = require('../../helpers/magangNotifHelper');
 const { createKrsDanEnrollment } = require('../../helpers/paketKurikulumHelper');
-const { getCurrentAcademicSemester } = require('../../helpers/academicHelper');
+const { getCurrentAcademicSemester, getStudentCurrentSemester } = require('../../helpers/academicHelper');
 const { hariIniWITA, pilihPeriodeDefault, rentangLogbookPeriode, terapkanRentang, dalamRentang, ambilPeriodePerMahasiswa, statistikLogbookPeriode, validasiMulaiPeriode, periodeSudahBerakhir, hitungTanggalSelesaiMagang, DURASI_MAGANG_BULAN } = require('../../helpers/periodeMagangHelper');
 
 router.use(verifyToken);
@@ -1088,6 +1088,61 @@ router.post('/mahasiswa/:userId/setujui-semua', async (req, res) => {
   }
 });
 
+// Render rekap cetak magang: halaman pratinjau (tombol Cetak / Unduh PDF) atau,
+// dengan ?pdf=1, langsung berkas PDF (dibuat dari HTML yang sama via puppeteer).
+// Menambahkan kelompok C "Belum Magang" memakai aturan yang SAMA dengan halaman
+// publik /magang (routes/landing.js) supaya angkanya konsisten.
+async function kirimRekapMagang(req, res, locals) {
+  const { search, angkatan } = req.query;
+  let belum = [];
+  try {
+    publicPageCache.delete('magang'); // rekap admin harus data terbaru
+    const kelompok = await require('../landing').ambilKelompokMagang();
+    const kataKunci = String(search || '').toLowerCase();
+    belum = (kelompok.belum || [])
+      .filter(m => !kataKunci || String(m.nama).toLowerCase().includes(kataKunci) || String(m.nim || '').includes(search))
+      .filter(m => !angkatan || (m.nim ? '20' + String(m.nim).substring(0, 2) : '') === String(angkatan))
+      .map((m, idx) => {
+        const ang = m.nim ? parseInt('20' + String(m.nim).substring(0, 2), 10) : null;
+        let ket = 'Belum magang';
+        if (m.tanpaPerusahaan) ket = 'Berstatus magang, perusahaan belum terdata';
+        else if (/^Sudah KRS/.test(m.tahap || '')) ket = 'Sudah KRS, menunggu periode dimulai';
+        return {
+          no: idx + 1, nama: m.nama, nim: m.nim || '-',
+          angkatan: ang || '-',
+          semester: ang ? getStudentCurrentSemester(ang) : '-',
+          keterangan: ket, tanpaPerusahaan: !!m.tanpaPerusahaan
+        };
+      });
+  } catch (e) {
+    console.warn('Gagal menyusun kelompok Belum Magang untuk rekap cetak:', e.message);
+  }
+
+  const mintaPdf = req.query.pdf === '1';
+  const data = { ...locals, belum, pdfMode: mintaPdf, pdfUrl: buatPdfUrl(req.originalUrl) };
+  res.render('admin/emagang_cetak_rekap', data, async (err, html) => {
+    if (err) {
+      console.error('Gagal render rekap cetak magang:', err);
+      return res.status(500).send('Gagal memuat rekap cetak magang');
+    }
+    if (!mintaPdf) return res.send(html);
+    try {
+      const pdf = await htmlKePdf(html);
+      const tgl = hariIniWITA();
+      res.set({
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="Rekap_Magang_${tgl}.pdf"`,
+        'Content-Length': pdf.length,
+        'Cache-Control': 'no-store'
+      });
+      res.send(pdf);
+    } catch (e) {
+      console.error('Gagal membuat PDF rekap magang:', e);
+      res.status(500).send('Gagal membuat PDF. Silakan gunakan tombol Cetak lalu pilih "Simpan sebagai PDF".');
+    }
+  });
+}
+
 // ============================================================================
 // CETAK REKAP MAGANG - "Sementara Magang" & "Selesai Magang"
 // ============================================================================
@@ -1108,7 +1163,7 @@ router.get('/cetak-rekap', async (req, res) => {
     const mkMap = new Map();
     pdkMkSnapshot.docs.forEach(doc => mkMap.set(doc.id, doc.data()));
 
-    const renderKosong = () => res.render('admin/emagang_cetak_rekap', {
+    const renderKosong = () => kirimRekapMagang(req, res, {
       title: 'Cetak Rekap Magang',
       sementara: [],
       selesai: [],
@@ -1251,7 +1306,7 @@ router.get('/cetak-rekap', async (req, res) => {
         jumlahPeriodeSelesai: m.jumlahPeriodeSelesai || 0
       }));
 
-    res.render('admin/emagang_cetak_rekap', {
+    await kirimRekapMagang(req, res, {
       title: 'Cetak Rekap Magang',
       sementara,
       selesai,

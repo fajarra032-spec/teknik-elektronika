@@ -8,3 +8,9 @@ File: routes/landing.js, views/landing/magang.ejs
   "Mahasiswa Magang" = jumlah kartu "Sedang Magang" di /magang (satu sumber hitungan).
 - Kartu Statistik Prodi di beranda bisa diklik -> modal daftar (Mahasiswa Aktif, Mahasiswa Magang,
   Dosen Pengajar, Seminar Mendatang) lewat rute baru GET /statistik/:jenis. File: routes/landing.js, views/landing/index.ejs
+- Rekap cetak magang (admin): /admin/emagang/cetak-rekap  (Cetak) dan ?pdf=1 (Unduh PDF).
+  Kini memuat A. Sementara, B. Selesai, C. Belum Magang. Tombol ada di halaman Monitoring Magang
+  dan kartu "Rekap Magang (PDF)" di dashboard admin.
+  File: routes/admin/emagang.js, helpers/logbookPdfHelper.js, routes/landing.js,
+        views/admin/{emagang_cetak_rekap,emagang_list,dashboard}.ejs
+  PDF memakai puppeteer (sudah dipakai fitur cetak logbook).

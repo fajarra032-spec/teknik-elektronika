@@ -129,4 +129,4 @@ function tampilkanCetakLogbook(req, res, locals, opt = {}) {
   });
 }
 
-module.exports = { tampilkanCetakLogbook, buatPdfUrl };
+module.exports = { tampilkanCetakLogbook, buatPdfUrl, htmlKePdf };

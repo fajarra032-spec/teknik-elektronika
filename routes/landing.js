@@ -1905,4 +1905,7 @@ router.get('/peralatan-lab', async (req, res) => {
 // ============================================================================
 // EKSPOR ROUTER
 // ============================================================================
+// Dipakai juga oleh rekap cetak magang admin (routes/admin/emagang.js)
+router.ambilKelompokMagang = ambilKelompokMagang;
+
 module.exports = router;
