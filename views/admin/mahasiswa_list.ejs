@@ -327,6 +327,7 @@
               <span class="ea-pill <%= sudahW ? 'p-wisuda' : 'p-belumwisuda' %>" title="<%= sudahW && m.tanggalWisuda ? 'Wisuda ' + fmtTanggal(m.tanggalWisuda) : '' %>"><i class="bi bi-mortarboard-fill"></i> <%= sudahW ? 'Sudah Wisuda' : 'Belum Wisuda' %></span>
             <% } %>
             <% if (m.fotoYudisiumUrl) { %><a class="ea-pill" href="<%= m.fotoYudisiumUrl %>" target="_blank" rel="noopener"><i class="bi bi-image"></i> Foto yudisium</a><% } %>
+            <% if (stMhs === 'Lulus') { %><button type="button" class="ea-btn ea-btn-set js-yudisium" data-id="<%= m.id %>" data-nama="<%= m.nama || '' %>" data-tgl="<%= m.tanggalYudisium || '' %>" data-foto="<%= m.fotoYudisiumUrl || '' %>" data-foto-id="<%= getFileIdFromUrl(m.fotoYudisiumUrl) || '' %>"><i class="bi bi-upload"></i> <%= m.fotoYudisiumUrl ? 'Ganti foto' : 'Unggah foto yudisium' %></button><% } %>
             <% if (m.statusMagang) { %><span class="ea-pill p-magang"><%= m.statusMagang %></span><% } %>
             <% if (!m.biodataLengkap) { %><span class="ea-pill p-warn" title="Biodata belum lengkap">Biodata belum</span><% } %>
           </div>
