@@ -30,12 +30,38 @@
   .mg-info .mg-hari.lewat { color: #b91c1c; font-weight: 600; }
   .mg-bar { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: .35rem; }
   .mg-bar div { height: 100%; background: #16a34a; }
+  .mg-hero { position: relative; overflow: hidden; border-radius: 1.25rem; padding: 2rem 1.75rem; margin-bottom: 2rem; color: #fff; background: linear-gradient(135deg, #1b2a4a 0%, #27407a 60%, #2f5bb7 100%); box-shadow: 0 10px 30px rgba(27, 42, 74, .25); }
+  .mg-hero::before, .mg-hero::after { content: ''; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .07); pointer-events: none; }
+  .mg-hero::before { width: 220px; height: 220px; top: -80px; right: -60px; }
+  .mg-hero::after { width: 140px; height: 140px; bottom: -60px; right: 160px; }
+  .mg-hero > * { position: relative; z-index: 1; }
+  .mg-hero-ikon { width: 56px; height: 56px; flex: none; border-radius: 1rem; background: rgba(255, 255, 255, .15); display: flex; align-items: center; justify-content: center; font-size: 1.7rem; }
+  .mg-hero h1 { color: #fff; margin: 0; font-size: clamp(1.4rem, 4vw, 2rem); }
+  .mg-hero p { color: rgba(255, 255, 255, .8); margin: .15rem 0 0; }
+  .mg-stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; margin-top: 1.5rem; }
+  .mg-stat div { background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18); border-radius: .9rem; padding: .7rem .9rem; text-align: center; backdrop-filter: blur(4px); }
+  .mg-stat b { display: block; font-size: 1.6rem; line-height: 1.1; }
+  .mg-stat small { color: rgba(255, 255, 255, .8); font-size: .78rem; }
+  .mg-hero .form-control { border: 0; border-radius: .8rem; padding: .7rem 1rem; margin-top: 1.25rem; }
+  @media (max-width: 480px) { .mg-hero { padding: 1.4rem 1.1rem; } .mg-stat b { font-size: 1.3rem; } }
 </style>
 
 <div class="container py-5">
-  <h1 class="fw-bold mb-1">Magang Mahasiswa</h1>
-  <p class="text-muted">Mahasiswa Teknik Elektronika yang sedang dan telah selesai magang.</p>
-  <input type="search" id="mgCari" class="form-control mb-4" placeholder="Cari nama, NIM, atau tempat magang" aria-label="Cari mahasiswa magang">
+  <div class="mg-hero">
+    <div class="d-flex align-items-center gap-3">
+      <div class="mg-hero-ikon"><i class="bi bi-briefcase-fill"></i></div>
+      <div>
+        <h1 class="fw-bold">Magang Mahasiswa</h1>
+        <p>Mahasiswa Teknik Elektronika yang sedang dan telah selesai magang.</p>
+      </div>
+    </div>
+    <div class="mg-stat">
+      <div><b><%= aktif.length %></b><small>Sedang Magang</small></div>
+      <div><b><%= selesai.length %></b><small>Selesai Magang</small></div>
+      <div><b><%= belum.length %></b><small>Belum Magang</small></div>
+    </div>
+    <input type="search" id="mgCari" class="form-control" placeholder="Cari nama, NIM, atau tempat magang" aria-label="Cari mahasiswa magang">
+  </div>
 
   <% kelompok.forEach(k => { %>
     <h2 class="h4 fw-bold mt-4 mb-3"><i class="bi <%= k.ikon %> me-2"></i><%= k.judul %> (<%= k.data.length %>)</h2>
