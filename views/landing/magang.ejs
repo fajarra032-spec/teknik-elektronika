@@ -24,6 +24,10 @@
   .mg-info { min-width: 0; font-size: .85rem; overflow-wrap: anywhere; }
   .mg-info strong { display: block; font-size: .95rem; }
   .mg-info span { display: block; color: #64748b; }
+  .mg-info .mg-hari { color: #1b2a4a; }
+  .mg-info .mg-hari.lewat { color: #b91c1c; font-weight: 600; }
+  .mg-bar { height: 6px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: .35rem; }
+  .mg-bar div { height: 100%; background: #16a34a; }
 </style>
 
 <div class="container py-5">
@@ -47,6 +51,17 @@
             <span><%= m.nim || '-' %></span>
             <% if (m.tahap) { %><span><%= m.tahap %></span><% } %>
             <% if (m.tempat) { %><span><i class="bi bi-geo-alt me-1"></i><%= m.tempat %></span><% } %>
+            <% if (m.belumMulai) { %>
+              <span class="mg-hari"><i class="bi bi-hourglass-top me-1"></i>Mulai <%= m.mulaiDalam %> hari lagi</span>
+            <% } else if (m.hariBerjalan) { %>
+              <span class="mg-hari"><i class="bi bi-calendar-check me-1"></i>Sudah <strong class="d-inline"><%= m.hariBerjalan %> hari</strong> magang</span>
+            <% } %>
+            <% if (m.sisaHari !== undefined && !m.belumMulai) { %>
+              <span class="mg-hari <%= m.lewatBatas ? 'lewat' : '' %>"><i class="bi bi-calendar-x me-1"></i><%= m.lewatBatas ? 'Periode sudah berakhir' : (m.sisaHari === 0 ? 'Hari terakhir magang' : 'Sisa ' + m.sisaHari + ' hari lagi') %></span>
+            <% } %>
+            <% if (m.totalHari && m.hariBerjalan) { %>
+              <div class="mg-bar" title="<%= m.hariBerjalan %> dari <%= m.totalHari %> hari"><div style="width: <%= Math.min(100, Math.round(m.hariBerjalan / m.totalHari * 100)) %>%"></div></div>
+            <% } %>
             <% if (k.label) { %><span class="mg-tanda"><%= m.lulus ? 'Lulus' : k.label %></span><% } %>
           </div>
         </div>

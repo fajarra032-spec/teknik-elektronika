@@ -903,7 +903,11 @@ router.get('/magang', async (req, res) => {
           nim: m.nim || '',
           foto: m.foto || '',
           tahap: (p && p.pdkNama) || '',
-          tempat: (p && p.perusahaan && p.perusahaan.nama) || ''
+          tempat: (p && p.perusahaan && p.perusahaan.nama) || '',
+          // Tanggal periode (hanya untuk kartu "Sedang Magang"); hitungan hari
+          // dibuat per-request di bawah supaya tidak basi karena cache.
+          tanggalMulai: daftar === aktif && p && p.tanggalMulai ? String(p.tanggalMulai).substring(0, 10) : '',
+          tanggalSelesai: daftar === aktif && p && p.tanggalSelesai ? String(p.tanggalSelesai).substring(0, 10) : ''
         });
       });
 
@@ -911,7 +915,29 @@ router.get('/magang', async (req, res) => {
       return { belum: belum.sort(urutNama), aktif: aktif.sort(urutNama), selesai: selesai.sort((a, b) => a.lulus - b.lulus || urutNama(a, b)) }; // yang lulus paling bawah
     });
 
-    res.render('landing/magang', { title: 'Magang', ...data, user: req.user || null });
+    // Hitung hari magang berjalan & sisa hari (tanggal WITA, per-request).
+    const MS_HARI = 24 * 3600 * 1000;
+    const selisihHari = (a, b) => Math.round((new Date(a + 'T00:00:00Z') - new Date(b + 'T00:00:00Z')) / MS_HARI);
+    const hariIni = hariIniWITA();
+    const aktifDenganHari = data.aktif.map(m => {
+      if (!m.tanggalMulai) return m;
+      const info = { ...m };
+      if (hariIni < m.tanggalMulai) {
+        info.belumMulai = true;
+        info.mulaiDalam = selisihHari(m.tanggalMulai, hariIni);
+      } else {
+        info.hariBerjalan = selisihHari(hariIni, m.tanggalMulai) + 1; // hari pertama = hari ke-1
+      }
+      if (m.tanggalSelesai) {
+        info.totalHari = selisihHari(m.tanggalSelesai, m.tanggalMulai) + 1;
+        info.sisaHari = Math.max(0, selisihHari(m.tanggalSelesai, hariIni));
+        info.lewatBatas = hariIni > m.tanggalSelesai;
+        if (info.hariBerjalan && info.hariBerjalan > info.totalHari) info.hariBerjalan = info.totalHari;
+      }
+      return info;
+    });
+
+    res.render('landing/magang', { title: 'Magang', ...data, aktif: aktifDenganHari, user: req.user || null });
   } catch (error) {
     console.error('Error memuat halaman magang:', error);
     res.status(500).render('error', { title: 'Error', message: 'Gagal memuat data magang' });
