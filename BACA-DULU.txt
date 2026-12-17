@@ -14,3 +14,7 @@ File: routes/landing.js, views/landing/magang.ejs
   File: routes/admin/emagang.js, helpers/logbookPdfHelper.js, routes/landing.js,
         views/admin/{emagang_cetak_rekap,emagang_list,dashboard}.ejs
   PDF memakai puppeteer (sudah dipakai fitur cetak logbook).
+- Halaman UKM Elektris: /ukm-elektris (menu "UKM Elektris" di navbar landing).
+  Isi (visi, misi, kegiatan, pengurus, kontak) diedit di bagian atas views/landing/ukm-elektris.ejs
+  (objek `ukm`); teks bertanda [isi ...] adalah penanda yang harus diganti.
+  File: routes/landing.js, views/landing/ukm-elektris.ejs, views/partials/header-landing.ejs
