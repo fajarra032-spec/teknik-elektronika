@@ -30,7 +30,7 @@
       <h3><i class="bi bi-camera-reels me-2"></i><%= video ? 'Edit Video' : 'Tambah Video' %></h3>
     </div>
     <div class="form-body">
-      <form method="POST" action="<%= video ? '/admin/video-konten/' + video.id + '/update' : '/admin/video-konten' %>">
+      <form method="POST" enctype="multipart/form-data" onsubmit="var b=this.querySelector('button[type=submit]'); b.disabled=true; b.textContent='Mengunggah, mohon tunggu...';" action="<%= video ? '/admin/video-konten/' + video.id + '/update' : '/admin/video-konten' %>">
         <% if (video && video.videoUrl) { %>
           <video src="<%= video.videoUrl %>" class="preview-video" controls preload="metadata"></video>
         <% } %>
@@ -43,9 +43,14 @@
           <input type="text" class="form-control" id="deskripsi" name="deskripsi" value="<%= video ? video.deskripsi : '' %>" placeholder="Contoh: Ibnu Muarif Mahasiswa ELK-2023 bekerja di PT.GNI">
         </div>
         <div class="mb-3">
-          <label for="videoUrl" class="form-label">URL / Path Video <span class="text-danger">*</span></label>
-          <input type="text" class="form-control" id="videoUrl" name="videoUrl" value="<%= video ? video.videoUrl : '' %>" required placeholder="/videos/video1.mp4 atau https://...">
-          <small class="text-muted">Bisa path file lokal di folder public/videos, atau URL video langsung (mp4)</small>
+          <label for="fileVideo" class="form-label">Unggah Video</label>
+          <input type="file" class="form-control" id="fileVideo" name="fileVideo" accept="video/mp4,video/webm">
+          <small class="text-muted">MP4 atau WebM, maksimal 200 MB</small>
+        </div>
+        <div class="mb-3">
+          <label for="videoUrl" class="form-label">Atau URL / Path Video</label>
+          <input type="text" class="form-control" id="videoUrl" name="videoUrl" value="<%= video ? video.videoUrl : '' %>" placeholder="/videos/video1.mp4 atau https://...">
+          <small class="text-muted">Boleh dikosongkan kalau mengunggah file. File yang diunggah menggantikan isian ini.</small>
         </div>
         <div class="row">
           <div class="col-md-6 mb-3">

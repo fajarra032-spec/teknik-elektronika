@@ -326,6 +326,7 @@
             <% if (stMhs === 'Lulus' || m.statusWisuda === 'Sudah Wisuda') { const sudahW = m.statusWisuda === 'Sudah Wisuda'; %>
               <span class="ea-pill <%= sudahW ? 'p-wisuda' : 'p-belumwisuda' %>" title="<%= sudahW && m.tanggalWisuda ? 'Wisuda ' + fmtTanggal(m.tanggalWisuda) : '' %>"><i class="bi bi-mortarboard-fill"></i> <%= sudahW ? 'Sudah Wisuda' : 'Belum Wisuda' %></span>
             <% } %>
+            <% if (m.fotoYudisiumUrl) { %><a class="ea-pill" href="<%= m.fotoYudisiumUrl %>" target="_blank" rel="noopener"><i class="bi bi-image"></i> Foto yudisium</a><% } %>
             <% if (m.statusMagang) { %><span class="ea-pill p-magang"><%= m.statusMagang %></span><% } %>
             <% if (!m.biodataLengkap) { %><span class="ea-pill p-warn" title="Biodata belum lengkap">Biodata belum</span><% } %>
           </div>
@@ -338,7 +339,7 @@
                 <li><a class="dropdown-item" href="/admin/mahasiswa/<%= m.id %>"><i class="bi bi-eye me-2"></i>Detail</a></li>
                 <li><a class="dropdown-item" href="/admin/krs/buat/<%= m.id %>"><i class="bi bi-journal-plus me-2"></i>Buat KRS</a></li>
                 <li><a class="dropdown-item" href="/admin/nilai/mahasiswa/<%= m.id %>/tambah"><i class="bi bi-bar-chart-line me-2"></i>Kelola nilai</a></li>
-                <li><button type="button" class="dropdown-item js-yudisium" data-id="<%= m.id %>" data-nama="<%= m.nama || '' %>" data-tgl="<%= m.tanggalYudisium || '' %>"><i class="bi bi-mortarboard me-2"></i><%= m.statusMahasiswa === 'Lulus' ? 'Edit data yudisium' : 'Tandai lulus (yudisium)' %></button></li>
+                <li><button type="button" class="dropdown-item js-yudisium" data-id="<%= m.id %>" data-nama="<%= m.nama || '' %>" data-tgl="<%= m.tanggalYudisium || '' %>" data-foto="<%= m.fotoYudisiumUrl || '' %>" data-foto-id="<%= getFileIdFromUrl(m.fotoYudisiumUrl) || '' %>"><i class="bi bi-mortarboard me-2"></i><%= m.statusMahasiswa === 'Lulus' ? 'Edit data yudisium' : 'Tandai lulus (yudisium)' %></button></li>
                 <li><button type="button" class="dropdown-item js-reset" data-id="<%= m.id %>" data-email="<%= m.email || '' %>"><i class="bi bi-key me-2"></i>Reset password</button></li>
                 <li><hr class="dropdown-divider"></li>
                 <li>
@@ -449,6 +450,10 @@
           </div>
           <div class="mb-3">
             <label for="yudisiumFoto" class="form-label">Foto Yudisium</label>
+            <div id="yudisiumFotoLama" class="mb-2" hidden>
+              <a target="_blank" rel="noopener"><img alt="Foto yudisium tersimpan" referrerpolicy="no-referrer" style="max-height:180px;max-width:100%;border-radius:.5rem"></a>
+              <div class="form-text">Foto tersimpan (klik untuk membuka)</div>
+            </div>
             <input type="file" class="form-control" id="yudisiumFoto" name="fotoYudisium" accept="image/*">
             <div class="form-text">Opsional kalau cuma mau mengoreksi tanggal - foto lama tetap dipakai kalau tidak diisi ulang.</div>
           </div>
@@ -464,7 +469,12 @@
 
 <script>
   (function () {
-    function bukaModalYudisium(id, nama, tanggalLama) {
+    function bukaModalYudisium(id, nama, tanggalLama, foto, fotoId) {
+      var kotak = document.getElementById('yudisiumFotoLama');
+      kotak.hidden = !foto;
+      kotak.querySelector('a').href = foto || '#';
+      kotak.querySelector('img').src = fotoId ? 'https://drive.google.com/thumbnail?id=' + fotoId + '&sz=w400' : (foto || '');
+      document.getElementById('yudisiumFoto').value = '';
       document.getElementById('yudisiumNamaMahasiswa').textContent = nama;
       document.getElementById('yudisiumTanggal').value = tanggalLama || '';
       document.getElementById('formYudisium').action = '/admin/mahasiswa/' + id + '/yudisium';
@@ -481,7 +491,7 @@
     // Aksi per baris (delegasi: tombol di dalam dropdown)
     document.addEventListener('click', function (e) {
       var y = e.target.closest('.js-yudisium');
-      if (y) return bukaModalYudisium(y.dataset.id, y.dataset.nama, y.dataset.tgl);
+      if (y) return bukaModalYudisium(y.dataset.id, y.dataset.nama, y.dataset.tgl, y.dataset.foto, y.dataset.fotoId);
       var r = e.target.closest('.js-reset');
       if (r) return resetPassword(r.dataset.id, r.dataset.email);
     });

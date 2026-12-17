@@ -10,6 +10,41 @@ const express = require('express');
 const router = express.Router();
 const { verifyToken, isAdmin } = require('../../middleware/auth');
 const { db } = require('../../config/firebaseAdmin');
+const multer = require('multer');
+const fs = require('fs');
+const path = require('path');
+
+// File unggahan disimpan di public/videos/unggahan (terpisah dari video lama)
+const URL_DIR = '/videos/unggahan/';
+const UPLOAD_DIR = path.join(__dirname, '../../public/videos/unggahan');
+const MAKS_MB = 200;
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => fs.mkdir(UPLOAD_DIR, { recursive: true }, err => cb(err, UPLOAD_DIR)),
+    filename: (req, file, cb) =>
+      cb(null, `video_${Date.now()}_${Math.round(Math.random() * 1e6)}${path.extname(file.originalname).toLowerCase()}`)
+  }),
+  limits: { fileSize: MAKS_MB * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const ok = /\.(mp4|webm)$/i.test(file.originalname) && /^video\//.test(file.mimetype);
+    cb(ok ? null : new Error('Format video harus MP4 atau WebM'), ok);
+  }
+});
+
+function terimaVideo(req, res, next) {
+  upload.single('fileVideo')(req, res, err => {
+    if (!err) return next();
+    const pesan = err.code === 'LIMIT_FILE_SIZE' ? `Ukuran video maksimal ${MAKS_MB} MB` : err.message;
+    res.status(400).render('error', { title: 'Gagal Unggah', message: pesan });
+  });
+}
+
+// Hanya menghapus file hasil unggahan; URL luar & video lama tidak disentuh
+function hapusFile(url) {
+  if (!url || !url.startsWith(URL_DIR)) return;
+  fs.unlink(path.join(UPLOAD_DIR, path.basename(url)), () => {});
+}
 
 router.use(verifyToken);
 router.use(isAdmin);
@@ -40,11 +75,13 @@ router.get('/create', async (req, res) => {
   });
 });
 
-router.post('/', async (req, res) => {
+router.post('/', terimaVideo, async (req, res) => {
   try {
-    const { judul, deskripsi, videoUrl, urutan, aktif } = req.body;
+    const { judul, deskripsi, urutan, aktif } = req.body;
+    const videoUrl = req.file ? URL_DIR + req.file.filename : (req.body.videoUrl || '').trim();
     if (!judul || !videoUrl) {
-      return res.status(400).send('Judul dan URL video wajib diisi');
+      if (req.file) hapusFile(videoUrl);
+      return res.status(400).send('Judul dan video (file atau URL) wajib diisi');
     }
     await db.collection('videoKonten').add({
       judul,
@@ -57,6 +94,7 @@ router.post('/', async (req, res) => {
     res.redirect('/admin/video-konten?success=ditambahkan');
   } catch (error) {
     console.error('Error menambah video:', error);
+    if (req.file) hapusFile(URL_DIR + req.file.filename);
     res.status(500).render('error', { title: 'Error', message: 'Gagal menambah video' });
   }
 });
@@ -79,13 +117,17 @@ router.get('/:id/edit', async (req, res) => {
   }
 });
 
-router.post('/:id/update', async (req, res) => {
+router.post('/:id/update', terimaVideo, async (req, res) => {
   try {
-    const { judul, deskripsi, videoUrl, urutan, aktif } = req.body;
+    const { judul, deskripsi, urutan, aktif } = req.body;
+    const videoUrl = req.file ? URL_DIR + req.file.filename : (req.body.videoUrl || '').trim();
     if (!judul || !videoUrl) {
-      return res.status(400).send('Judul dan URL video wajib diisi');
+      if (req.file) hapusFile(videoUrl);
+      return res.status(400).send('Judul dan video (file atau URL) wajib diisi');
     }
-    await db.collection('videoKonten').doc(req.params.id).update({
+    const ref = db.collection('videoKonten').doc(req.params.id);
+    const lama = (await ref.get()).data() || {};
+    await ref.update({
       judul,
       deskripsi: deskripsi || '',
       videoUrl,
@@ -93,9 +135,11 @@ router.post('/:id/update', async (req, res) => {
       aktif: aktif === 'on',
       updatedAt: new Date().toISOString()
     });
+    if (lama.videoUrl !== videoUrl) hapusFile(lama.videoUrl);
     res.redirect('/admin/video-konten?success=diperbarui');
   } catch (error) {
     console.error('Error memperbarui video:', error);
+    if (req.file) hapusFile(URL_DIR + req.file.filename);
     res.status(500).render('error', { title: 'Error', message: 'Gagal memperbarui video' });
   }
 });
@@ -105,7 +149,10 @@ router.post('/:id/update', async (req, res) => {
 // ============================================================================
 router.post('/:id/delete', async (req, res) => {
   try {
-    await db.collection('videoKonten').doc(req.params.id).delete();
+    const ref = db.collection('videoKonten').doc(req.params.id);
+    const lama = (await ref.get()).data() || {};
+    await ref.delete();
+    hapusFile(lama.videoUrl);
     res.redirect('/admin/video-konten?success=dihapus');
   } catch (error) {
     console.error('Error menghapus video:', error);
