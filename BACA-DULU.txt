@@ -4,3 +4,5 @@ File: routes/landing.js, views/landing/magang.ejs
 - Kartu "Sedang Magang": sudah N hari & sisa N hari.
 - "Belum Magang": mahasiswa aktif semester 4+ (dihitung dari angkatan/NIM) yang belum
   punya periode/perusahaan dan belum KRS PDK masuk otomatis.
+- Statistik beranda: "Mahasiswa Aktif" = statusMahasiswa Aktif saja (Lulus/Cuti/Keluar tidak dihitung);
+  "Mahasiswa Magang" = jumlah kartu "Sedang Magang" di /magang (satu sumber hitungan).

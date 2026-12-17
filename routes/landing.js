@@ -81,14 +81,16 @@ router.get('/', async (req, res) => {
 
     const mahasiswaList = await getAllMahasiswa(db);
     let aktifCount = 0;
-    let magangCount = 0;
     // Hitung sebaran angkatan LANGSUNG dari data mahasiswa asli (via NIM),
     // supaya grafik "Sebaran Mahasiswa per Angkatan" selalu akurat dan tidak
     // bergantung pada input manual admin di dokumen statistik/data.
     const angkatanCount = {};
     mahasiswaList.forEach(data => {
-      if (data.statusMahasiswa === 'Aktif' || data.status === 'aktif') aktifCount++;
-      if (data.statusMagang && (data.statusMagang.includes('Magang') || data.statusMagang === 'Selesai Magang')) magangCount++;
+      // Mahasiswa aktif = statusMahasiswa 'Aktif' (tanpa memedulikan huruf besar/kecil).
+      // Dokumen lama yang belum punya field statusMahasiswa dianggap Aktif (bawaan sistem).
+      // Lulus/Cuti/Keluar TIDAK dihitung; field `status` (status akun) tidak dipakai.
+      const stMhs = String(data.statusMahasiswa || '').trim().toLowerCase();
+      if (stMhs === 'aktif' || (!stMhs && String(data.status || '').toLowerCase() !== 'nonaktif')) aktifCount++;
 
       const angkatanMhs = getAngkatanFromNim(data.nim);
       if (angkatanMhs) {
@@ -101,7 +103,9 @@ router.get('/', async (req, res) => {
     statistik.angkatan = Object.keys(angkatanCount)
       .sort()
       .map(tahun => ({ tahun, jumlah: angkatanCount[tahun] }));
-    statistik.mahasiswaMagang = magangCount;
+    // Mahasiswa magang = yang SEDANG magang (sama dengan kartu "Sedang Magang" di
+    // halaman /magang): punya periode berjalan + perusahaan. Yang selesai tidak dihitung.
+    statistik.mahasiswaMagang = (await ambilKelompokMagang()).aktif.length;
 
     // Ucapan selamat datang mahasiswa baru: angkatan TERBARU (tahun terbesar
     // di angkatanCount, dihitung otomatis - bukan di-hardcode "2026" supaya
@@ -861,11 +865,10 @@ router.get('/lulusan/:id', async (req, res) => {
 // beberapa halaman publik lain juga (lihat GET '/' di atas).
 // ============================================================================
 
-// MAGANG - mahasiswa yang sedang & telah selesai magang.
-// Selesai = sudah ditetapkan Lulus, atau periode magangnya sudah punya nilai akhir.
-router.get('/magang', async (req, res) => {
-  try {
-    const data = await publicPageCache.getOrFetch('magang', async () => {
+// Pengelompokan mahasiswa magang (belum / sedang / selesai) - SATU sumber untuk
+// halaman /magang DAN angka statistik di beranda, supaya keduanya selalu sama.
+function ambilKelompokMagang() {
+  return publicPageCache.getOrFetch('magang', async () => {
       const [mahasiswa, snap] = await Promise.all([getAllMahasiswa(db), db.collection('magangPeriod').get()]);
 
       // Mahasiswa yang SUDAH KRS Praktik Dunia Kerja (enrollment aktif pada MK PDK).
@@ -973,7 +976,14 @@ router.get('/magang', async (req, res) => {
 
       const urutNama = (a, b) => a.nama.localeCompare(b.nama, 'id');
       return { belum: belum.sort((a, b) => (b.tanpaPerusahaan - a.tanpaPerusahaan) || urutNama(a, b)), aktif: aktif.sort(urutNama), selesai: selesai.sort((a, b) => a.lulus - b.lulus || urutNama(a, b)) }; // yang lulus paling bawah
-    });
+  });
+}
+
+// MAGANG - mahasiswa yang sedang & telah selesai magang.
+// Selesai = sudah ditetapkan Lulus, atau periode magangnya sudah punya nilai akhir.
+router.get('/magang', async (req, res) => {
+  try {
+    const data = await ambilKelompokMagang();
 
     // Hitung hari magang berjalan & sisa hari (tanggal WITA, per-request).
     const MS_HARI = 24 * 3600 * 1000;
