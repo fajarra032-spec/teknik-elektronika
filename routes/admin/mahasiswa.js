@@ -14,7 +14,7 @@ const { KONSENTRASI_OPTIONS, AGAMA_OPTIONS, DEFAULT_AGAMA, parseSemesterNumber, 
 const { isBiodataLengkap, getBiodataKosong, BIODATA_FIELDS, GROUP_LABELS } = require('../../helpers/biodataHelper');
 const { getCurrentAcademicSemester, normalizeKelas } = require('../../helpers/academicHelper');
 const { buatDokumenSkPa } = require('../../helpers/skPaHelper');
-const { dosenCache, mahasiswaCache, getAllMahasiswa, invalidateUserProfile } = require('../../helpers/cache');
+const { berandaBerat, dosenCache, mahasiswaCache, getAllMahasiswa, invalidateUserProfile } = require('../../helpers/cache');
 const { isTidakIkutKegiatan } = require('../../helpers/statusMahasiswaHelper');
 const { bolehJadiDosenPa, PESAN_DOSEN_BANTU_PA } = require('../../helpers/statusDosenHelper');
 const riwayat = require('../../helpers/riwayatMahasiswaHelper');
@@ -863,6 +863,8 @@ router.post('/:id/yudisium', upload.single('fotoYudisium'), async (req, res) => 
     await riwayat.catat(db, req.params.id, { aksi: 'yudisium', oleh: olehYud, perubahan: perubahanYud });
 
     mahasiswaCache.delete('all'); // dipakai juga oleh halaman publik /yudisium
+    // Section yudisium di beranda punya cache sendiri (30 menit) - buang supaya foto baru langsung tampil
+    berandaBerat.delete(`yudisium:${new Date().getFullYear()}`);
     invalidateUserProfile(req.params.id);
     const backUrl = getListUrl(req);
     res.redirect(`${backUrl}${backUrl.includes('?') ? '&' : '?'}success=${encodeURIComponent('ditandai lulus (yudisium)')}`);
