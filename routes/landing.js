@@ -875,7 +875,7 @@ router.get('/magang', async (req, res) => {
       });
 
       const dinilai = p => !!p.nilai && p.nilai.angka !== null && p.nilai.angka !== undefined && p.nilai.angka !== '';
-      const aktif = [], selesai = [];
+      const belum = [], aktif = [], selesai = [];
       mahasiswa.forEach(m => {
         const periode = (perMhs.get(m.id) || [])
           .sort((a, b) => String(b.tanggalMulai || '').localeCompare(String(a.tanggalMulai || '')));
@@ -889,7 +889,12 @@ router.get('/magang', async (req, res) => {
           if (m.statusMahasiswa && m.statusMahasiswa !== 'Aktif') return; // cuti/keluar
           daftar = aktif; p = berjalan;
         } else if (bernilai) { daftar = selesai; p = bernilai; }
-        else return;
+        else {
+          // Belum magang: semester 4 ke atas, tanpa periode & tanpa status magang
+          const masihAktif = !m.statusMahasiswa || m.statusMahasiswa === 'Aktif';
+          if (!masihAktif || periode.length || m.statusMagang || !(parseInt(m.semester, 10) >= 4)) return;
+          daftar = belum;
+        }
 
         // Hanya field yang aman untuk publik (nilai tidak ditampilkan)
         daftar.push({
@@ -902,7 +907,7 @@ router.get('/magang', async (req, res) => {
       });
 
       const urutNama = (a, b) => a.nama.localeCompare(b.nama, 'id');
-      return { aktif: aktif.sort(urutNama), selesai: selesai.sort(urutNama) };
+      return { belum: belum.sort(urutNama), aktif: aktif.sort(urutNama), selesai: selesai.sort(urutNama) };
     });
 
     res.render('landing/magang', { title: 'Magang', ...data, user: req.user || null });
