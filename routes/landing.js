@@ -871,9 +871,15 @@ router.get('/magang', async (req, res) => {
       // Mahasiswa yang SUDAH KRS Praktik Dunia Kerja (enrollment aktif pada MK PDK).
       // Mereka bukan "belum magang" walau periodenya belum dimulai.
       const sudahKrsPdk = new Set();
+      const punyaNilaiPdk = new Set(); // sudah ada nilai PDK di grades (mis. data lama/legacy)
       try {
         const pdkSnap = await db.collection('mataKuliah').where('isPDK', '==', true).get();
         const pdkIds = pdkSnap.docs.map(d => d.id);
+        const pdkKode = pdkSnap.docs.map(d => d.data().kode).filter(Boolean);
+        for (let i = 0; i < pdkKode.length; i += 30) {
+          const gSnap = await db.collection('grades').where('kodeMk', 'in', pdkKode.slice(i, i + 30)).get();
+          gSnap.docs.forEach(d => { if (d.data().userId) punyaNilaiPdk.add(d.data().userId); });
+        }
         for (let i = 0; i < pdkIds.length; i += 30) {
           const enSnap = await db.collection('enrollment')
             .where('mkId', 'in', pdkIds.slice(i, i + 30))
@@ -901,20 +907,31 @@ router.get('/magang', async (req, res) => {
         const berjalan = periode.find(p => (p.status === 'active' || p.status === 'locked') && !dinilai(p));
         const bernilai = periode.find(dinilai);
 
+        const masihAktifMhs = !m.statusMahasiswa || String(m.statusMahasiswa).toLowerCase() === 'aktif';
+        let statusManual = String(m.statusMagang || '');
+        const periodeLain = periode[0]; // periode non-cancelled terbaru (mis. completed tanpa nilai)
+
         let daftar, p;
         if (lulus) { daftar = selesai; p = periode[0]; }
         else if (berjalan) {
-          if (m.statusMahasiswa && m.statusMahasiswa !== 'Aktif') return; // cuti/keluar
+          if (!masihAktifMhs) return; // cuti/keluar
           daftar = aktif; p = berjalan;
         } else if (bernilai) { daftar = selesai; p = bernilai; }
+        else if (periodeLain && periodeLain.status === 'completed') { daftar = selesai; p = periodeLain; }
+        else if (statusManual === 'Selesai Magang' || punyaNilaiPdk.has(m.id)) { daftar = selesai; p = periodeLain; }
+        else if (/^Magang [123]$/.test(statusManual) && masihAktifMhs) { daftar = aktif; p = periodeLain; }
         else {
           // Belum magang: semester 4 ke atas (dihitung OTOMATIS dari angkatan/NIM),
           // belum punya periode/perusahaan, belum KRS PDK, dan belum berstatus magang.
-          const masihAktif = !m.statusMahasiswa || m.statusMahasiswa === 'Aktif';
+          const masihAktif = masihAktifMhs;
           const angkatanMhs = parseInt(getAngkatanFromNim(m.nim), 10);
           const semesterHitung = angkatanMhs ? getStudentCurrentSemester(angkatanMhs) : parseInt(m.semester, 10);
-          if (!masihAktif || periode.length || m.statusMagang || sudahKrsPdk.has(m.id) || !(semesterHitung >= 4)) return;
+          const sudahKrs = sudahKrsPdk.has(m.id);
+          // Sudah KRS PDK tapi periode belum dimulai -> tetap "belum magang" (menunggu mulai),
+          // supaya tidak ada mahasiswa yang hilang dari ketiga daftar.
+          if (!masihAktif || periode.length || m.statusMagang || !(sudahKrs || semesterHitung >= 4)) return;
           daftar = belum;
+          if (sudahKrs) statusManual = 'Sudah KRS, menunggu periode dimulai';
         }
 
         // Hanya field yang aman untuk publik (nilai tidak ditampilkan)
@@ -923,7 +940,7 @@ router.get('/magang', async (req, res) => {
           nama: m.nama || '-',
           nim: m.nim || '',
           foto: m.foto || '',
-          tahap: (p && p.pdkNama) || '',
+          tahap: (p && p.pdkNama) || (((daftar === aktif || daftar === selesai) && /Magang/.test(statusManual)) || (daftar === belum && /^Sudah KRS/.test(statusManual)) ? statusManual : ''),
           tempat: (p && p.perusahaan && p.perusahaan.nama) || '',
           // Tanggal periode (hanya untuk kartu "Sedang Magang"); hitungan hari
           // dibuat per-request di bawah supaya tidak basi karena cache.
