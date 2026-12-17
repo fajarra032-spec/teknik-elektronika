@@ -5,7 +5,7 @@
   const kelompok = [
     { judul: 'Belum Magang (Semester 4 ke Atas)', ikon: 'bi-exclamation-circle-fill', warna: 'merah', label: 'Belum magang', data: belum, kosong: 'Tidak ada.' },
     { judul: 'Sedang Magang', ikon: 'bi-briefcase-fill', warna: '', label: '', data: aktif, kosong: 'Belum ada mahasiswa yang sedang magang.' },
-    { judul: 'Selesai Magang', ikon: 'bi-patch-check-fill', warna: 'hijau', label: 'Selesai', data: selesai, kosong: 'Belum ada mahasiswa yang selesai magang.' }
+    { judul: 'Selesai Magang', ikon: 'bi-patch-check-fill', warna: '', label: 'Selesai magang', data: selesai, kosong: 'Belum ada mahasiswa yang selesai magang.' }
   ];
 %>
 
@@ -15,8 +15,10 @@
   .mg-card.merah { border: 2px solid #dc2626; background: #fef2f2; }
   .mg-card.hijau { border: 2px solid #16a34a; background: #f0fdf4; }
   .mg-info .mg-tanda { display: inline-block; color: #fff; border-radius: 99px; padding: 0 .6rem; margin-top: .25rem; font-weight: 600; }
-  .merah .mg-tanda { background: #b91c1c; }
-  .hijau .mg-tanda { background: #15803d; }
+  .mg-info .mg-tanda { background: #475569; }
+  .mg-info .mg-tanda:empty { display: none; }
+  .mg-card.merah .mg-tanda { background: #b91c1c; }
+  .mg-card.hijau .mg-tanda { background: #15803d; }
   .mg-card[hidden] { display: none; }
   .mg-foto { width: 64px; height: 64px; flex: none; border-radius: 50%; object-fit: cover; background: #eef2f7; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #94a3b8; }
   .mg-info { min-width: 0; font-size: .85rem; overflow-wrap: anywhere; }
@@ -34,7 +36,7 @@
     <% if (!k.data.length) { %><p class="text-muted"><%= k.kosong %></p><% } %>
     <div class="mg-grid">
       <% k.data.forEach(m => { const fid = idDrive(m.foto); %>
-        <div class="mg-card <%= k.warna %>" data-cari="<%= [m.nama, m.nim, m.tempat].join(' ').toLowerCase() %>">
+        <div class="mg-card <%= m.lulus ? 'hijau' : k.warna %>" data-cari="<%= [m.nama, m.nim, m.tempat].join(' ').toLowerCase() %>">
           <% if (m.foto) { %>
             <img class="mg-foto" src="<%= fid ? 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w200' : m.foto %>" alt="Foto <%= m.nama %>" loading="lazy" referrerpolicy="no-referrer">
           <% } else { %>
@@ -45,7 +47,7 @@
             <span><%= m.nim || '-' %></span>
             <% if (m.tahap) { %><span><%= m.tahap %></span><% } %>
             <% if (m.tempat) { %><span><i class="bi bi-geo-alt me-1"></i><%= m.tempat %></span><% } %>
-            <% if (k.label) { %><span class="mg-tanda"><%= k.label %></span><% } %>
+            <% if (k.label) { %><span class="mg-tanda"><%= m.lulus ? 'Lulus' : k.label %></span><% } %>
           </div>
         </div>
       <% }) %>

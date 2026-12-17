@@ -898,6 +898,7 @@ router.get('/magang', async (req, res) => {
 
         // Hanya field yang aman untuk publik (nilai tidak ditampilkan)
         daftar.push({
+          lulus,
           nama: m.nama || '-',
           nim: m.nim || '',
           foto: m.foto || '',
@@ -907,7 +908,7 @@ router.get('/magang', async (req, res) => {
       });
 
       const urutNama = (a, b) => a.nama.localeCompare(b.nama, 'id');
-      return { belum: belum.sort(urutNama), aktif: aktif.sort(urutNama), selesai: selesai.sort(urutNama) };
+      return { belum: belum.sort(urutNama), aktif: aktif.sort(urutNama), selesai: selesai.sort((a, b) => a.lulus - b.lulus || urutNama(a, b)) }; // yang lulus paling bawah
     });
 
     res.render('landing/magang', { title: 'Magang', ...data, user: req.user || null });
