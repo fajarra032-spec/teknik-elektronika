@@ -280,11 +280,11 @@ router.get('/', async (req, res) => {
     }
 
     // ============ 9b. YUDISIUM TAHUN INI ("SELAMAT & SUKSES") ============
-    // Wisudawan tahun berjalan yang punya foto yudisium. Ditampilkan acak (maks 8),
+    // Wisudawan tahun berjalan yang punya foto yudisium. Urut lama studi tersingkat (maks 8),
     // lengkap dengan IPK (dari transkrip) dan lama studi (dari NIM -> tanggal yudisium).
     // Jika belum ada yang yudisium tahun ini, section disembunyikan di view.
     const tahunYudisiumIni = new Date().getFullYear();
-    // Cache 30 menit: menghitung IPK (transkrip lengkap) untuk 8 lulusan acak
+    // Cache 30 menit: menghitung IPK (transkrip lengkap) untuk 8 lulusan
     // dulu dilakukan di SETIAP kunjungan beranda.
     const dataYudisium = await berandaBerat.getOrFetch(`yudisium:${tahunYudisiumIni}`, async () => {
     let yudisiumTahunIni = [];
@@ -301,11 +301,14 @@ router.get('/', async (req, res) => {
         m.statusMahasiswa === 'Lulus' && Number(m.tahunYudisium) === tahunYudisiumIni
       ).length;
 
-      // acak (Fisher-Yates) lalu ambil 8
-      for (let i = lulusTahunIni.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [lulusTahunIni[i], lulusTahunIni[j]] = [lulusTahunIni[j], lulusTahunIni[i]];
-      }
+      // Urut lama studi: tersingkat dulu, lalu ambil 8. Data tanpa lama studi
+      // (NIM/tanggal tidak valid) ditaruh paling akhir; yang sama diurut nama.
+      const bulanStudi = m => {
+        const lama = hitungLamaStudi(getAngkatanFromNim(m.nim), m.tanggalYudisium);
+        return lama ? lama.tahun * 12 + lama.bulan : Number.MAX_SAFE_INTEGER;
+      };
+      lulusTahunIni.sort((a, b) =>
+        bulanStudi(a) - bulanStudi(b) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
 
       yudisiumTahunIni = await Promise.all(lulusTahunIni.slice(0, 8).map(async m => {
         const angkatan = getAngkatanFromNim(m.nim);
