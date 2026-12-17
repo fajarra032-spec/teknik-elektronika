@@ -940,8 +940,23 @@ router.get('/magang', async (req, res) => {
         let tanpaPerusahaan = false;
         if (daftar === aktif && !namaTempat) { daftar = belum; tanpaPerusahaan = true; }
 
+        // Tanggal selesai magang (untuk "Selesai X hari lalu"): tanggal selesai periode,
+        // atau tanggal penutupan (completedAt) bila tanggal selesai kosong / belum lewat.
+        let tglSelesaiMagang = '';
+        if (daftar === selesai && p) {
+          const hariIniC = hariIniWITA();
+          const tglPlan = p.tanggalSelesai ? String(p.tanggalSelesai).substring(0, 10) : '';
+          let tglTutup = '';
+          if (p.completedAt) {
+            const dt = typeof p.completedAt.toDate === 'function' ? p.completedAt.toDate() : new Date(p.completedAt);
+            if (!isNaN(dt.getTime())) tglTutup = new Date(dt.getTime() + 8 * 3600 * 1000).toISOString().substring(0, 10);
+          }
+          tglSelesaiMagang = (tglPlan && tglPlan <= hariIniC) ? tglPlan : (tglTutup || tglPlan);
+        }
+
         // Hanya field yang aman untuk publik (nilai tidak ditampilkan)
         daftar.push({
+          tglSelesaiMagang,
           lulus,
           tanpaPerusahaan,
           nama: m.nama || '-',
@@ -982,7 +997,12 @@ router.get('/magang', async (req, res) => {
       return info;
     });
 
-    res.render('landing/magang', { title: 'Magang', ...data, aktif: aktifDenganHari, user: req.user || null });
+    const selesaiDenganHari = data.selesai.map(m => {
+      if (!m.tglSelesaiMagang) return m;
+      return { ...m, selesaiHariLalu: Math.max(0, selisihHari(hariIni, m.tglSelesaiMagang)) };
+    });
+
+    res.render('landing/magang', { title: 'Magang', ...data, aktif: aktifDenganHari, selesai: selesaiDenganHari, user: req.user || null });
   } catch (error) {
     console.error('Error memuat halaman magang:', error);
     res.status(500).render('error', { title: 'Error', message: 'Gagal memuat data magang' });

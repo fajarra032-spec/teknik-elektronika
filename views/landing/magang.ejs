@@ -61,6 +61,9 @@
             <% if (m.sisaHari !== undefined && !m.belumMulai) { %>
               <span class="mg-hari <%= m.lewatBatas ? 'lewat' : '' %>"><i class="bi bi-calendar-x me-1"></i><%= m.lewatBatas ? 'Periode sudah berakhir' : (m.sisaHari === 0 ? 'Hari terakhir magang' : 'Sisa ' + m.sisaHari + ' hari lagi') %></span>
             <% } %>
+            <% if (m.selesaiHariLalu !== undefined) { %>
+              <span class="mg-hari"><i class="bi bi-calendar-check me-1"></i><%= m.selesaiHariLalu === 0 ? 'Selesai hari ini' : 'Selesai ' + m.selesaiHariLalu + ' hari lalu' %></span>
+            <% } %>
             <% if (m.totalHari && m.hariBerjalan) { %>
               <div class="mg-bar" title="<%= m.hariBerjalan %> dari <%= m.totalHari %> hari"><div style="width: <%= Math.min(100, Math.round(m.hariBerjalan / m.totalHari * 100)) %>%"></div></div>
             <% } %>
