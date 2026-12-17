@@ -1,3 +1,6 @@
-PATCH: HARI MAGANG DI HALAMAN LANDING (/magang)
+PATCH: HARI MAGANG + BELUM MAGANG OTOMATIS (halaman /magang)
 Ekstrak di ROOT proyek, timpa file yang ada, lalu restart server.
 File: routes/landing.js, views/landing/magang.ejs
+- Kartu "Sedang Magang": sudah N hari & sisa N hari.
+- "Belum Magang": mahasiswa aktif semester 4+ (dihitung dari angkatan/NIM) yang belum
+  punya periode/perusahaan dan belum KRS PDK masuk otomatis.

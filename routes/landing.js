@@ -16,6 +16,7 @@ const { notifikasiAdmin } = require('../helpers/peminjamanAlatHelper');
 const { invalidateAdminPending } = require('../helpers/adminBadgeHelper');
 const { getPmbSettings, ambilFlyer, cariBeasiswa, rupiah: rupiahPmb } = require('../helpers/pmbSettingsHelper');
 const { getTranskripMahasiswa } = require('../helpers/nilaiHelper');
+const { getStudentCurrentSemester } = require('../helpers/academicHelper');
 const { hariIniWITA, periodeSudahBerakhir, pilihPeriodeDefault, rentangLogbookPeriode, terapkanRentang, statistikLogbookPeriode } = require('../helpers/periodeMagangHelper');
 
 // IPK lulusan di halaman publik (beranda & /yudisium/:tahun) tidak perlu real-time:
@@ -866,6 +867,23 @@ router.get('/magang', async (req, res) => {
   try {
     const data = await publicPageCache.getOrFetch('magang', async () => {
       const [mahasiswa, snap] = await Promise.all([getAllMahasiswa(db), db.collection('magangPeriod').get()]);
+
+      // Mahasiswa yang SUDAH KRS Praktik Dunia Kerja (enrollment aktif pada MK PDK).
+      // Mereka bukan "belum magang" walau periodenya belum dimulai.
+      const sudahKrsPdk = new Set();
+      try {
+        const pdkSnap = await db.collection('mataKuliah').where('isPDK', '==', true).get();
+        const pdkIds = pdkSnap.docs.map(d => d.id);
+        for (let i = 0; i < pdkIds.length; i += 30) {
+          const enSnap = await db.collection('enrollment')
+            .where('mkId', 'in', pdkIds.slice(i, i + 30))
+            .where('status', '==', 'active')
+            .get();
+          enSnap.docs.forEach(d => { if (d.data().userId) sudahKrsPdk.add(d.data().userId); });
+        }
+      } catch (e) {
+        console.warn('Gagal membaca KRS PDK untuk halaman magang:', e.message);
+      }
       const perMhs = new Map();
       snap.docs.forEach(doc => {
         const p = doc.data();
@@ -890,9 +908,12 @@ router.get('/magang', async (req, res) => {
           daftar = aktif; p = berjalan;
         } else if (bernilai) { daftar = selesai; p = bernilai; }
         else {
-          // Belum magang: semester 4 ke atas, tanpa periode & tanpa status magang
+          // Belum magang: semester 4 ke atas (dihitung OTOMATIS dari angkatan/NIM),
+          // belum punya periode/perusahaan, belum KRS PDK, dan belum berstatus magang.
           const masihAktif = !m.statusMahasiswa || m.statusMahasiswa === 'Aktif';
-          if (!masihAktif || periode.length || m.statusMagang || !(parseInt(m.semester, 10) >= 4)) return;
+          const angkatanMhs = parseInt(getAngkatanFromNim(m.nim), 10);
+          const semesterHitung = angkatanMhs ? getStudentCurrentSemester(angkatanMhs) : parseInt(m.semester, 10);
+          if (!masihAktif || periode.length || m.statusMagang || sudahKrsPdk.has(m.id) || !(semesterHitung >= 4)) return;
           daftar = belum;
         }
 
