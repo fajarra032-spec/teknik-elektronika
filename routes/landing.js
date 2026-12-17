@@ -89,8 +89,7 @@ router.get('/', async (req, res) => {
       // Mahasiswa aktif = statusMahasiswa 'Aktif' (tanpa memedulikan huruf besar/kecil).
       // Dokumen lama yang belum punya field statusMahasiswa dianggap Aktif (bawaan sistem).
       // Lulus/Cuti/Keluar TIDAK dihitung; field `status` (status akun) tidak dipakai.
-      const stMhs = String(data.statusMahasiswa || '').trim().toLowerCase();
-      if (stMhs === 'aktif' || (!stMhs && String(data.status || '').toLowerCase() !== 'nonaktif')) aktifCount++;
+      if (isMahasiswaAktif(data)) aktifCount++;
 
       const angkatanMhs = getAngkatanFromNim(data.nim);
       if (angkatanMhs) {
@@ -864,6 +863,80 @@ router.get('/lulusan/:id', async (req, res) => {
 // ada query Firestore tambahan - list ini kan sudah dibaca lengkap di
 // beberapa halaman publik lain juga (lihat GET '/' di atas).
 // ============================================================================
+
+// Mahasiswa aktif = statusMahasiswa 'Aktif' (tanpa memedulikan huruf besar/kecil).
+// Dokumen lama tanpa field statusMahasiswa dianggap Aktif, kecuali akunnya nonaktif.
+function isMahasiswaAktif(m) {
+  const st = String(m.statusMahasiswa || '').trim().toLowerCase();
+  return st === 'aktif' || (!st && String(m.status || '').toLowerCase() !== 'nonaktif');
+}
+
+// ============================================================================
+// DAFTAR DI BALIK KARTU STATISTIK BERANDA (dibuka lewat modal saat kartu diklik)
+// GET /statistik/:jenis  ->  mahasiswa-aktif | mahasiswa-magang | dosen | seminar
+// Hanya field yang aman untuk publik (nama, NIM, angkatan, dst.).
+// ============================================================================
+router.get('/statistik/:jenis', async (req, res) => {
+  try {
+    const jenis = req.params.jenis;
+    let judul, items;
+
+    if (jenis === 'mahasiswa-aktif') {
+      judul = 'Mahasiswa Aktif';
+      items = (await getAllMahasiswa(db)).filter(isMahasiswaAktif).map(m => {
+        const ang = parseInt(getAngkatanFromNim(m.nim), 10);
+        return {
+          nama: m.nama || '-', nim: m.nim || '-',
+          info: ang ? 'Angkatan ' + ang + ' • Semester ' + getStudentCurrentSemester(ang) : '',
+          url: m.id ? '/cekmahasiswa/' + encodeURIComponent(m.id) : ''
+        };
+      }).sort((a, b) => String(a.nim).localeCompare(String(b.nim)));
+
+    } else if (jenis === 'mahasiswa-magang') {
+      judul = 'Mahasiswa Magang';
+      items = (await ambilKelompokMagang()).aktif.map(m => ({
+        nama: m.nama, nim: m.nim || '-',
+        info: [m.tahap, m.tempat].filter(Boolean).join(' • '),
+        url: '/magang'
+      }));
+
+    } else if (jenis === 'dosen') {
+      judul = 'Dosen Pengajar';
+      const docs = await publicPageCache.getOrFetch('dosen:semua', async () => {
+        const snap = await db.collection('dosen').get();
+        return snap.docs.map(doc => ({ id: doc.id, data: doc.data() }));
+      });
+      items = docs.map(d => ({
+        nama: d.data.nama || '-', nim: '',
+        info: d.data.bidang || d.data.keahlian || '',
+        url: '/cekdosen/' + encodeURIComponent(d.id)
+      })).sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+
+    } else if (jenis === 'seminar') {
+      judul = 'Seminar Mendatang';
+      const hariIni = hariIniWITA();
+      items = await publicPageCache.getOrFetch('statistik:seminar:' + hariIni, async () => {
+        const snap = await db.collection('seminar').where('tanggal', '>=', hariIni).orderBy('tanggal', 'asc').get();
+        return snap.docs.map(doc => {
+          const s = doc.data();
+          return {
+            nama: s.judul || '-', nim: '',
+            info: [s.tanggal ? formatDate(s.tanggal) : '', s.waktu, s.tempat, s.pemateri].filter(Boolean).join(' • '),
+            url: ''
+          };
+        });
+      });
+
+    } else {
+      return res.status(404).json({ error: 'Jenis tidak dikenal' });
+    }
+
+    res.json({ judul, total: items.length, items });
+  } catch (error) {
+    console.error('Error memuat daftar statistik:', error);
+    res.status(500).json({ error: 'Gagal memuat data' });
+  }
+});
 
 // Pengelompokan mahasiswa magang (belum / sedang / selesai) - SATU sumber untuk
 // halaman /magang DAN angka statistik di beranda, supaya keduanya selalu sama.

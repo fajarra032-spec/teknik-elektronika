@@ -6,3 +6,5 @@ File: routes/landing.js, views/landing/magang.ejs
   punya periode/perusahaan dan belum KRS PDK masuk otomatis.
 - Statistik beranda: "Mahasiswa Aktif" = statusMahasiswa Aktif saja (Lulus/Cuti/Keluar tidak dihitung);
   "Mahasiswa Magang" = jumlah kartu "Sedang Magang" di /magang (satu sumber hitungan).
+- Kartu Statistik Prodi di beranda bisa diklik -> modal daftar (Mahasiswa Aktif, Mahasiswa Magang,
+  Dosen Pengajar, Seminar Mendatang) lewat rute baru GET /statistik/:jenis. File: routes/landing.js, views/landing/index.ejs

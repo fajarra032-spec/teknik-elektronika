@@ -744,6 +744,14 @@
     }
 
     /* ===== STATISTICS CARDS ===== */
+    .stat-klik { cursor: pointer; }
+    .stat-klik:focus-visible { outline: 3px solid rgba(13, 110, 253, .45); outline-offset: 2px; }
+    .stat-klik .stat-label::after { content: ' \203A'; opacity: .6; }
+    .stl-item { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem .25rem; border-bottom: 1px solid #e9eef5; text-decoration: none; color: inherit; }
+    a.stl-item:hover { background: #f4f8ff; }
+    .stl-item strong { display: block; font-size: .95rem; }
+    .stl-item small { color: #64748b; }
+    .stl-nim { font-variant-numeric: tabular-nums; color: #475569; font-size: .85rem; white-space: nowrap; }
     .stat-card {
         padding: 1.5rem 1rem;
         text-align: center;
@@ -1406,28 +1414,28 @@
         <h2 class="section-title">Statistik <span>Prodi</span></h2>
         <div class="row g-4">
             <div class="col-6 col-md-3">
-                <div class="stat-card">
+                <div class="stat-card stat-klik" role="button" tabindex="0" data-statistik="mahasiswa-aktif" title="Klik untuk melihat daftar">
                     <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
                     <div class="stat-number"><%= statistik.mahasiswaAktif || 0 %></div>
                     <div class="stat-label">Mahasiswa Aktif</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
-                <div class="stat-card">
+                <div class="stat-card stat-klik" role="button" tabindex="0" data-statistik="mahasiswa-magang" title="Klik untuk melihat daftar">
                     <div class="stat-icon"><i class="bi bi-briefcase-fill"></i></div>
                     <div class="stat-number"><%= statistik.mahasiswaMagang || 0 %></div>
                     <div class="stat-label">Mahasiswa Magang</div>
                 </div>
             </div>
     <div class="col-6 col-md-3">
-        <div class="stat-card">
+        <div class="stat-card stat-klik" role="button" tabindex="0" data-statistik="dosen" title="Klik untuk melihat daftar">
             <div class="stat-icon"><i class="bi bi-person-badge"></i></div>
             <div class="stat-number"><%= jumlahDosen || 0 %></div>
             <div class="stat-label">Dosen Pengajar</div>
         </div>
     </div>
             <div class="col-6 col-md-3">
-                <div class="stat-card">
+                <div class="stat-card stat-klik" role="button" tabindex="0" data-statistik="seminar" title="Klik untuk melihat daftar">
                     <div class="stat-icon"><i class="bi bi-calendar-event"></i></div>
                     <div class="stat-number"><%= typeof seminarMendatangCount !== 'undefined' ? seminarMendatangCount : seminar.length %></div>
                     <div class="stat-label">Seminar Mendatang</div>
@@ -1986,6 +1994,58 @@
 <div class="text-center text-muted mt-5 mb-3">
     <small><i class="bi bi-shield-check me-1"></i> Sistem Informasi Program Studi Elektronika - Politeknik Dewantara 2025 by Fajar Elektrik</small>
 </div>
+
+<!-- MODAL DAFTAR STATISTIK -->
+<div class="modal fade" id="statListModal" tabindex="-1" aria-labelledby="statListTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+    <div class="modal-content" style="border-radius:1rem">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="statListTitle">Daftar</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <div class="px-3 pt-3"><input type="search" id="statListCari" class="form-control" placeholder="Cari nama atau NIM" aria-label="Cari di daftar"></div>
+      <div class="modal-body" id="statListBody"></div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var modalEl = document.getElementById('statListModal');
+  var body = document.getElementById('statListBody');
+  var judul = document.getElementById('statListTitle');
+  var cari = document.getElementById('statListCari');
+  var modal = null;
+  function esc(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+  function render(items, q) {
+    q = (q || '').toLowerCase();
+    var rows = items.filter(function (it) { return (it.nama + ' ' + it.nim + ' ' + it.info).toLowerCase().indexOf(q) !== -1; });
+    if (!rows.length) { body.innerHTML = '<p class="text-muted mb-0">Tidak ada data.</p>'; return; }
+    body.innerHTML = rows.map(function (it, i) {
+      var inner = '<div><strong>' + esc(it.nama) + '</strong>' + (it.info ? '<small>' + esc(it.info) + '</small>' : '') + '</div>' +
+        (it.nim ? '<span class="stl-nim">' + esc(it.nim) + '</span>' : '');
+      return it.url ? '<a class="stl-item" href="' + esc(it.url) + '">' + inner + '</a>' : '<div class="stl-item">' + inner + '</div>';
+    }).join('');
+  }
+  function buka(jenis) {
+    var items = [];
+    cari.value = '';
+    judul.textContent = 'Memuat...';
+    body.innerHTML = '<p class="text-muted mb-0">Memuat data...</p>';
+    modal = modal || new bootstrap.Modal(modalEl);
+    modal.show();
+    fetch('/statistik/' + jenis).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (d) {
+      items = d.items || [];
+      judul.textContent = d.judul + ' (' + d.total + ')';
+      render(items, '');
+      cari.oninput = function () { render(items, cari.value); };
+    }).catch(function () { judul.textContent = 'Daftar'; body.innerHTML = '<p class="text-danger mb-0">Gagal memuat data. Coba lagi.</p>'; });
+  }
+  document.querySelectorAll('[data-statistik]').forEach(function (el) {
+    el.addEventListener('click', function () { buka(el.dataset.statistik); });
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buka(el.dataset.statistik); } });
+  });
+})();
+</script>
 
 <%- include('../partials/footer-landing') %>
 </body>
