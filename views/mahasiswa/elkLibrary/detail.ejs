@@ -84,6 +84,8 @@
     <% if (item.penerbit) { %><div class="meta-badge"><i class="bi bi-building"></i> <%= item.penerbit %></div><% } %>
   </div>
 
+  <%- include('../../partials/pembaca_dokumen', { fileUrl: item.fileUrl, judulDok: item.judul }) %>
+
   <div class="row">
     <div class="col-lg-8">
       <div class="main-card">
