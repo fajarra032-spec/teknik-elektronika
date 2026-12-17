@@ -13,10 +13,12 @@
   .mg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
   .mg-card { display: flex; gap: .9rem; align-items: center; background: #fff; color: #1b2a4a; border: 1px solid #e2e8f0; border-radius: 1rem; padding: .9rem; min-width: 0; }
   .mg-card.merah { border: 2px solid #dc2626; background: #fef2f2; }
+  .mg-card.oranye { border: 2px solid #ea580c; background: #fff7ed; }
   .mg-card.hijau { border: 2px solid #16a34a; background: #f0fdf4; }
   .mg-info .mg-tanda { display: inline-block; color: #fff; border-radius: 99px; padding: 0 .6rem; margin-top: .25rem; font-weight: 600; }
   .mg-info .mg-tanda { background: #475569; }
   .mg-info .mg-tanda:empty { display: none; }
+  .mg-card.oranye .mg-tanda { background: #c2410c; }
   .mg-card.merah .mg-tanda { background: #b91c1c; }
   .mg-card.hijau .mg-tanda { background: #15803d; }
   .mg-card[hidden] { display: none; }
@@ -40,7 +42,7 @@
     <% if (!k.data.length) { %><p class="text-muted"><%= k.kosong %></p><% } %>
     <div class="mg-grid">
       <% k.data.forEach(m => { const fid = idDrive(m.foto); %>
-        <div class="mg-card <%= m.lulus ? 'hijau' : k.warna %>" data-cari="<%= [m.nama, m.nim, m.tempat].join(' ').toLowerCase() %>">
+        <div class="mg-card <%= m.lulus ? 'hijau' : (m.tanpaPerusahaan ? 'oranye' : k.warna) %>" data-cari="<%= [m.nama, m.nim, m.tempat].join(' ').toLowerCase() %>">
           <% if (m.foto) { %>
             <img class="mg-foto" src="<%= fid ? 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w200' : m.foto %>" alt="Foto <%= m.nama %>" loading="lazy" referrerpolicy="no-referrer">
           <% } else { %>
@@ -62,7 +64,7 @@
             <% if (m.totalHari && m.hariBerjalan) { %>
               <div class="mg-bar" title="<%= m.hariBerjalan %> dari <%= m.totalHari %> hari"><div style="width: <%= Math.min(100, Math.round(m.hariBerjalan / m.totalHari * 100)) %>%"></div></div>
             <% } %>
-            <% if (k.label) { %><span class="mg-tanda"><%= m.lulus ? 'Lulus' : k.label %></span><% } %>
+            <% if (k.label) { %><span class="mg-tanda"><%= m.lulus ? 'Lulus' : (m.tanpaPerusahaan ? 'Belum ada perusahaan' : k.label) %></span><% } %>
           </div>
         </div>
       <% }) %>

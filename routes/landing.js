@@ -934,9 +934,16 @@ router.get('/magang', async (req, res) => {
           if (sudahKrs) statusManual = 'Sudah KRS, menunggu periode dimulai';
         }
 
+        // Berstatus aktif/sedang magang tapi perusahaannya BELUM terdata ->
+        // tampil di "Belum Magang" dengan penanda oranye.
+        const namaTempat = (p && p.perusahaan && p.perusahaan.nama) || '';
+        let tanpaPerusahaan = false;
+        if (daftar === aktif && !namaTempat) { daftar = belum; tanpaPerusahaan = true; }
+
         // Hanya field yang aman untuk publik (nilai tidak ditampilkan)
         daftar.push({
           lulus,
+          tanpaPerusahaan,
           nama: m.nama || '-',
           nim: m.nim || '',
           foto: m.foto || '',
@@ -950,7 +957,7 @@ router.get('/magang', async (req, res) => {
       });
 
       const urutNama = (a, b) => a.nama.localeCompare(b.nama, 'id');
-      return { belum: belum.sort(urutNama), aktif: aktif.sort(urutNama), selesai: selesai.sort((a, b) => a.lulus - b.lulus || urutNama(a, b)) }; // yang lulus paling bawah
+      return { belum: belum.sort((a, b) => (b.tanpaPerusahaan - a.tanpaPerusahaan) || urutNama(a, b)), aktif: aktif.sort(urutNama), selesai: selesai.sort((a, b) => a.lulus - b.lulus || urutNama(a, b)) }; // yang lulus paling bawah
     });
 
     // Hitung hari magang berjalan & sisa hari (tanggal WITA, per-request).
