@@ -1,0 +1,56 @@
+<%- include('../partials/header-landing') %>
+
+<%
+  const idDrive = url => { const m = String(url || '').match(/[?&]id=([^&]+)/) || String(url || '').match(/\/d\/([^\/]+)/); return m ? m[1] : null; };
+  const kelompok = [
+    { judul: 'Sedang Magang', ikon: 'bi-briefcase-fill', data: aktif, kosong: 'Belum ada mahasiswa yang sedang magang.' },
+    { judul: 'Selesai Magang', ikon: 'bi-patch-check-fill', data: selesai, kosong: 'Belum ada mahasiswa yang selesai magang.' }
+  ];
+%>
+
+<style>
+  .mg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+  .mg-card { display: flex; gap: .9rem; align-items: center; background: #fff; color: #1b2a4a; border: 1px solid #e2e8f0; border-radius: 1rem; padding: .9rem; min-width: 0; }
+  .mg-card[hidden] { display: none; }
+  .mg-foto { width: 64px; height: 64px; flex: none; border-radius: 50%; object-fit: cover; background: #eef2f7; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; color: #94a3b8; }
+  .mg-info { min-width: 0; font-size: .85rem; overflow-wrap: anywhere; }
+  .mg-info strong { display: block; font-size: .95rem; }
+  .mg-info span { display: block; color: #64748b; }
+</style>
+
+<div class="container py-5">
+  <h1 class="fw-bold mb-1">Magang Mahasiswa</h1>
+  <p class="text-muted">Mahasiswa Teknik Elektronika yang sedang dan telah selesai magang.</p>
+  <input type="search" id="mgCari" class="form-control mb-4" placeholder="Cari nama, NIM, atau tempat magang" aria-label="Cari mahasiswa magang">
+
+  <% kelompok.forEach(k => { %>
+    <h2 class="h4 fw-bold mt-4 mb-3"><i class="bi <%= k.ikon %> me-2"></i><%= k.judul %> (<%= k.data.length %>)</h2>
+    <% if (!k.data.length) { %><p class="text-muted"><%= k.kosong %></p><% } %>
+    <div class="mg-grid">
+      <% k.data.forEach(m => { const fid = idDrive(m.foto); %>
+        <div class="mg-card" data-cari="<%= [m.nama, m.nim, m.tempat].join(' ').toLowerCase() %>">
+          <% if (m.foto) { %>
+            <img class="mg-foto" src="<%= fid ? 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w200' : m.foto %>" alt="Foto <%= m.nama %>" loading="lazy" referrerpolicy="no-referrer">
+          <% } else { %>
+            <div class="mg-foto"><i class="bi bi-person-fill"></i></div>
+          <% } %>
+          <div class="mg-info">
+            <strong><%= m.nama %></strong>
+            <span><%= m.nim || '-' %></span>
+            <% if (m.tahap) { %><span><%= m.tahap %></span><% } %>
+            <% if (m.tempat) { %><span><i class="bi bi-geo-alt me-1"></i><%= m.tempat %></span><% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% }) %>
+</div>
+
+<script>
+  document.getElementById('mgCari').addEventListener('input', function () {
+    var q = this.value.trim().toLowerCase();
+    document.querySelectorAll('.mg-card').forEach(function (c) { c.hidden = c.dataset.cari.indexOf(q) === -1; });
+  });
+</script>
+
+<%- include('../partials/footer-landing') %>

@@ -860,6 +860,58 @@ router.get('/lulusan/:id', async (req, res) => {
 // beberapa halaman publik lain juga (lihat GET '/' di atas).
 // ============================================================================
 
+// MAGANG - mahasiswa yang sedang & telah selesai magang.
+// Selesai = sudah ditetapkan Lulus, atau periode magangnya sudah punya nilai akhir.
+router.get('/magang', async (req, res) => {
+  try {
+    const data = await publicPageCache.getOrFetch('magang', async () => {
+      const [mahasiswa, snap] = await Promise.all([getAllMahasiswa(db), db.collection('magangPeriod').get()]);
+      const perMhs = new Map();
+      snap.docs.forEach(doc => {
+        const p = doc.data();
+        if (p.status === 'cancelled') return;
+        if (!perMhs.has(p.mahasiswaId)) perMhs.set(p.mahasiswaId, []);
+        perMhs.get(p.mahasiswaId).push(p);
+      });
+
+      const dinilai = p => !!p.nilai && p.nilai.angka !== null && p.nilai.angka !== undefined && p.nilai.angka !== '';
+      const aktif = [], selesai = [];
+      mahasiswa.forEach(m => {
+        const periode = (perMhs.get(m.id) || [])
+          .sort((a, b) => String(b.tanggalMulai || '').localeCompare(String(a.tanggalMulai || '')));
+        const lulus = m.statusMahasiswa === 'Lulus';
+        const berjalan = periode.find(p => (p.status === 'active' || p.status === 'locked') && !dinilai(p));
+        const bernilai = periode.find(dinilai);
+
+        let daftar, p;
+        if (lulus) { daftar = selesai; p = periode[0]; }
+        else if (berjalan) {
+          if (m.statusMahasiswa && m.statusMahasiswa !== 'Aktif') return; // cuti/keluar
+          daftar = aktif; p = berjalan;
+        } else if (bernilai) { daftar = selesai; p = bernilai; }
+        else return;
+
+        // Hanya field yang aman untuk publik (nilai tidak ditampilkan)
+        daftar.push({
+          nama: m.nama || '-',
+          nim: m.nim || '',
+          foto: m.foto || '',
+          tahap: (p && p.pdkNama) || '',
+          tempat: (p && p.perusahaan && p.perusahaan.nama) || ''
+        });
+      });
+
+      const urutNama = (a, b) => a.nama.localeCompare(b.nama, 'id');
+      return { aktif: aktif.sort(urutNama), selesai: selesai.sort(urutNama) };
+    });
+
+    res.render('landing/magang', { title: 'Magang', ...data, user: req.user || null });
+  } catch (error) {
+    console.error('Error memuat halaman magang:', error);
+    res.status(500).render('error', { title: 'Error', message: 'Gagal memuat data magang' });
+  }
+});
+
 router.get('/yudisium', async (req, res) => {
   try {
     const semuaMahasiswa = await getAllMahasiswa(db);
