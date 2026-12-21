@@ -3,42 +3,120 @@
 <%
   // =====================================================================
   // EDIT DI SINI: seluruh isi halaman UKM Elektris.
-  // Teks bertanda [isi ...] adalah penanda; ganti dengan data resmi UKM.
+  // Isi diambil dari Masterplan UKM Elektris. Nama "Segera diumumkan" diganti bila sudah ada.
+  // Bagian: program (6 pilar), divisi (4 bidang), jalur, modal, kalender, struktur, gabung, kontak.
   // =====================================================================
   const ukm = {
     nama: 'UKM Elektris',
-    tagline: 'Wadah mahasiswa Teknik Elektronika untuk belajar, berkarya, dan berprestasi.',
-    deskripsi: '[isi deskripsi singkat: latar belakang berdirinya UKM Elektris, apa yang dikerjakan, dan manfaatnya bagi mahasiswa].',
-    tentang: '[isi uraian tentang UKM Elektris: sejarah berdiri, pencapaian, dan arah pengembangannya].',
-    visi: '[isi visi UKM Elektris]',
-    misi: ['[isi misi 1]', '[isi misi 2]', '[isi misi 3]'],
+    tagline: 'Belajar – Berkarya – Berdampak',
+    identitas: ['Explore', 'Learn', 'Create', 'Innovate'],
+    deskripsi: 'Komunitas mahasiswa Teknik Elektronika Politeknik Dewantara untuk belajar lewat praktik, membuat proyek dan produk, dan memakai teknologi untuk memberi manfaat. Tidak harus sudah pintar untuk bergabung, cukup mau belajar.',
+    tentang: 'UKM Elektris adalah Unit Kegiatan Mahasiswa di Politeknik Dewantara yang menjadi wadah pengembangan minat, bakat, keterampilan, kreativitas, dan karakter mahasiswa di bidang elektronika, kelistrikan, Internet of Things, sistem kendali, otomasi, dan robotika. Kami percaya organisasi adalah alat, bukan tujuan: setiap kegiatan harus membuat anggotanya lebih terampil, lebih berpengalaman, dan menghasilkan karya yang bermanfaat. UKM Elektris melengkapi pembelajaran di Program Studi D3 Teknik Elektronika dan tidak menggantikan kurikulum.',
+    visi: 'Menjadi komunitas mahasiswa elektronika yang kompeten, kreatif, inovatif, kolaboratif, berintegritas, dan berdaya saing melalui pengembangan teknologi yang bermanfaat bagi masyarakat.',
+    filosofi: [
+      { judul: 'Belajar', isi: 'Pengetahuan dan keterampilan lewat workshop, praktik, diskusi, dan mentoring.' },
+      { judul: 'Berkarya', isi: 'Gagasan diwujudkan menjadi proyek, prototipe, dan produk teknologi.' },
+      { judul: 'Berdampak', isi: 'Kemampuan dipakai untuk menyelesaikan masalah di kampus dan masyarakat.' }
+    ],
+    budaya: ['Inklusif', 'Humanis', 'Kolaboratif', 'Produktif', 'Profesional', 'Solutif', 'Bermanfaat'],
+    budayaCatatan: 'Tanpa perpeloncoan, intimidasi, atau senioritas yang merugikan. Senior dan junior saling belajar.',
+    misi: [
+      'Menjadi wadah pengembangan minat dan bakat mahasiswa di bidang elektronika dan teknologi.',
+      'Meningkatkan pengetahuan dan keterampilan anggota lewat pembelajaran, pelatihan, dan praktik berkelanjutan.',
+      'Mengembangkan kreativitas dan inovasi lewat pembuatan proyek, produk, dan prototipe teknologi.',
+      'Membangun budaya kolaborasi, komunikasi, disiplin, tanggung jawab, dan profesionalisme.',
+      'Mengenalkan anggota pada kebutuhan, budaya kerja, dan perkembangan dunia industri.',
+      'Mendorong penerapan ilmu elektronika untuk membantu menyelesaikan masalah masyarakat.',
+      'Meningkatkan partisipasi mahasiswa dalam kompetisi, pameran, dan pengembangan teknologi.',
+      'Menyiapkan regenerasi lewat transfer pengetahuan dan pendampingan antargenerasi.'
+    ],
     program: [
-      { ikon: 'bi-cpu', judul: '[Program 1]', isi: '[isi penjelasan singkat, mis. pelatihan rutin atau workshop]' },
-      { ikon: 'bi-trophy', judul: '[Program 2]', isi: '[isi penjelasan singkat, mis. pendampingan lomba atau proyek]' },
-      { ikon: 'bi-people', judul: '[Program 3]', isi: '[isi penjelasan singkat, mis. pengabdian atau kaderisasi]' }
+      { ikon: 'bi-book', judul: 'Electro Learning', sub: 'Pilar pembelajaran', isi: 'Meningkatkan pengetahuan dan keterampilan teknis seluruh anggota secara bertahap. Setiap divisi mengajar seluruh anggota minimal sekali tiap semester.', tags: ['Explore Elektris', 'Electro Skill Up', 'Electro Sharing', 'Electro Kuis'] },
+      { ikon: 'bi-lightbulb', judul: 'Electro Creative', sub: 'Pilar kreativitas dan inovasi', isi: 'Membangun budaya inisiatif dan produktivitas lewat tantangan membuat produk. Tiap tim mengidentifikasi masalah, merancang solusi, membuat prototipe, menguji, lalu mempresentasikannya.', tags: ['Electro Project Challenge', 'Kompetisi ide', 'Electronics Challenge'] },
+      { ikon: 'bi-heart', judul: 'Electro Care (C4S)', sub: 'Pilar kepedulian sosial', isi: 'Menerapkan ilmu elektronika untuk membantu masyarakat, misalnya alat peringatan dini ketinggian air, penyiraman tanaman otomatis, atau media belajar elektronika. Berangkat dari kebutuhan nyata, bukan sekadar seremoni.', tags: ['Teknologi tepat guna', 'Edukasi masyarakat', 'Alat bantu sosial'] },
+      { ikon: 'bi-mortarboard', judul: 'Electro Goes to School', sub: 'Pilar edukasi teknologi', isi: 'Memperkenalkan elektronika kepada siswa SMP, SMA, dan SMK lewat workshop dasar, pengenalan mikrokontroler dan IoT, robotika sederhana, serta kuis teknologi.', tags: ['Kunjungan sekolah', 'Workshop', 'Demo produk'] },
+      { ikon: 'bi-building', judul: 'Electro Industrial Insight', sub: 'Pilar wawasan industri', isi: 'Mengenalkan kebutuhan kompetensi, standar keselamatan, etika, dan budaya kerja di industri lewat kunjungan, kuliah tamu, atau diskusi dengan praktisi.', tags: ['Kunjungan industri', 'Sharing praktisi', 'Karier dan wirausaha'] },
+      { ikon: 'bi-trophy', judul: 'Electro Exhibition', sub: 'Pilar publikasi dan apresiasi karya', isi: 'Kegiatan puncak satu periode: pameran produk, demonstrasi prototipe, presentasi proyek, dan apresiasi anggota serta divisi berprestasi.', tags: ['Pameran', 'Demo prototipe', 'Apresiasi'] }
     ],
-    pembina: { nama: '[isi nama pembina]', jabatan: 'Pembina' },
-    ketua: { nama: '[isi nama ketua]', jabatan: 'Ketua' },
-    inti: [
-      { nama: '[isi nama]', jabatan: 'Wakil Ketua' },
-      { nama: '[isi nama]', jabatan: 'Sekretaris' },
-      { nama: '[isi nama]', jabatan: 'Bendahara' }
-    ],
+    pendukung: ['Electro Competition', 'Electro Entrepreneur', 'Electro Project', 'Mentoring anggota', 'Pertemuan dan evaluasi rutin'],
     divisi: [
-      { nama: '[Nama divisi 1]', isi: '[isi tugas divisi]' },
-      { nama: '[Nama divisi 2]', isi: '[isi tugas divisi]' },
-      { nama: '[Nama divisi 3]', isi: '[isi tugas divisi]' }
+      { ikon: 'bi-wifi', nama: 'Internet of Things (IoT)',
+        fokus: ['Mikrokontroler seperti ESP32', 'Sensor dan aktuator', 'Komunikasi data dan jaringan', 'Monitoring dan kendali jarak jauh', 'Visualisasi data'],
+        proyek: 'Monitoring suhu dan kelembapan, smart home, smart farming, pemberi pakan ikan otomatis, monitoring pemakaian energi.' },
+      { ikon: 'bi-lightning-charge', nama: 'Arus Kuat',
+        fokus: ['Dasar kelistrikan dan sistem tenaga', 'Instalasi listrik', 'Proteksi dan pengaman', 'Pengukuran besaran listrik', 'Motor listrik dan keselamatan kerja'],
+        proyek: 'Panel instalasi sederhana, sistem penerangan, monitoring energi, simulasi proteksi, pengendalian beban listrik.',
+        catatan: 'Praktik tegangan berbahaya hanya dengan pendampingan kompeten dan prosedur keselamatan.' },
+      { ikon: 'bi-cpu', nama: 'Arus Lemah',
+        fokus: ['Komponen aktif dan pasif', 'Rangkaian analog dan digital', 'Sensor dan instrumentasi', 'Soldering dan desain PCB', 'Pengujian dan troubleshooting'],
+        proyek: 'Power supply, rangkaian sensor, penguat audio, sistem indikator, modul antarmuka sensor dan aktuator.' },
+      { ikon: 'bi-gear', nama: 'Sistem Kendali dan Kontrol',
+        fokus: ['Dasar sistem kendali', 'Driver motor dan aktuator', 'Otomasi dan robotika', 'PLC dan kendali industri', 'Integrasi mekanik dan elektronik'],
+        proyek: 'Robot pengikut garis, kendali motor, pintu otomatis, pengendali pompa, sistem otomasi sederhana.' }
+    ],
+    divisiPrinsip: 'Setiap divisi punya keahlian khusus, tetapi semua anggota mendapat pengetahuan dasar dari keempat bidang.',
+    kewajiban: [
+      { judul: 'Transfer ilmu', isi: 'Minimal satu workshop untuk seluruh anggota setiap semester (Electro Skill Up).' },
+      { judul: 'Menghasilkan karya', isi: 'Minimal satu proyek atau prototipe dalam satu periode (Electro Project).' },
+      { judul: 'Memberi kontribusi', isi: 'Minimal satu kegiatan lintas divisi, seperti Electro Creative atau Electro Care.' }
+    ],
+    jalur: [
+      { judul: 'Explore', peran: 'Anggota baru', isi: 'Mengenal UKM, budaya organisasi, dasar elektronika, dan berbagai bidang keahlian.' },
+      { judul: 'Learn', peran: 'Anggota berkembang', isi: 'Mengikuti Electro Skill Up dan mentoring, mulai menentukan minat.' },
+      { judul: 'Create', peran: 'Anggota produktif', isi: 'Terlibat dalam proyek, workshop, inovasi, dan kegiatan divisi.' },
+      { judul: 'Contribute', peran: 'Anggota kontributif', isi: 'Menjadi mentor, pemateri, pengembang produk, dan pelaksana kegiatan.' }
+    ],
+    jalurCatatan: 'Jalur ini adalah jalur pembinaan, bukan tingkatan senioritas.',
+    modal: [
+      { judul: 'Knowledge', isi: 'Memahami ilmu dan konsep dasar elektronika.' },
+      { judul: 'Skill', isi: 'Mampu menerapkan ilmu lewat praktik dan pekerjaan teknis.' },
+      { judul: 'Experience', isi: 'Punya pengalaman proyek, organisasi, kompetisi, dan industri.' },
+      { judul: 'Communication', isi: 'Mampu berdiskusi, memaparkan ide, dan bekerja sama.' },
+      { judul: 'Character', isi: 'Jujur, disiplin, bertanggung jawab, dan berintegritas.' }
+    ],
+    kalender: [
+      { bulan: 'Januari', isi: 'Rapat kerja dan penetapan target divisi' },
+      { bulan: 'Februari', isi: 'Explore Elektris, pengenalan anggota' },
+      { bulan: 'Maret', isi: 'Electro Skill Up: IoT' },
+      { bulan: 'April', isi: 'Electro Skill Up: Arus Lemah, Electro Sharing' },
+      { bulan: 'Mei', isi: 'Electro Goes to School' },
+      { bulan: 'Juni', isi: 'Electro Project Challenge, evaluasi semester' },
+      { bulan: 'Juli', isi: 'Evaluasi semester, penguatan materi' },
+      { bulan: 'Agustus', isi: 'Electro Skill Up: Arus Kuat' },
+      { bulan: 'September', isi: 'Electro Skill Up: Sistem Kendali dan Kontrol' },
+      { bulan: 'Oktober', isi: 'Electro Care (C4S)' },
+      { bulan: 'November', isi: 'Electro Creative dan Electro Competition' },
+      { bulan: 'Desember', isi: 'Electro Exhibition dan evaluasi tahunan' }
+    ],
+    kalenderCatatan: 'Contoh jadwal tahunan. Waktu pelaksanaan menyesuaikan kalender akademik dan ketersediaan fasilitas.',
+    pembina: { nama: 'Fajar Ramadhan, S.Pd., M.T.', jabatan: 'Pembina' },
+    ketua: { nama: 'Nur Ilmi Jasman', jabatan: 'Ketua' },
+    inti: [
+      { nama: 'Nelson', jabatan: 'Sekretaris' },
+      { nama: 'Jihan', jabatan: 'Bendahara' }
+    ],
+    koordinator: [
+      { nama: 'Segera diumumkan', jabatan: 'Koordinator Divisi IoT' },
+      { nama: 'Segera diumumkan', jabatan: 'Koordinator Divisi Arus Kuat' },
+      { nama: 'Segera diumumkan', jabatan: 'Koordinator Divisi Arus Lemah' },
+      { nama: 'Segera diumumkan', jabatan: 'Koordinator Divisi Sistem Kendali' }
     ],
     gabung: {
       judul: 'Bergabung dengan UKM Elektris',
+      kutipan: '“Tidak harus sudah pintar untuk bergabung, tetapi harus memiliki kemauan untuk belajar, bertumbuh, dan berkarya.”',
       langkah: [
-        { judul: 'Isi pendaftaran', isi: '[isi cara mendaftar, mis. formulir online atau datang ke sekretariat]' },
-        { judul: 'Ikuti seleksi atau pengenalan', isi: '[isi tahapan seleksi / orientasi anggota baru]' },
-        { judul: 'Resmi menjadi anggota', isi: '[isi hak dan kegiatan anggota]' }
+        { judul: 'Hubungi kami', isi: 'Kirim pesan lewat WhatsApp atau email dengan menyebut nama, NIM, dan angkatan, atau datang langsung ke sekretariat.' },
+        { judul: 'Ikuti Explore Elektris', isi: 'Kenali UKM, empat divisi, budaya organisasi, dan aturan keselamatan kerja lewat pengenalan yang ramah dan bebas perpeloncoan.' },
+        { judul: 'Mulai belajar dan berkarya', isi: 'Ikut Electro Skill Up, pilih divisi sesuai minat, dan kerjakan proyek bersama.' }
       ],
       url: '' // isi tautan formulir pendaftaran bila ada
     },
-    kontak: { sekretariat: '[isi lokasi sekretariat]', email: '', instagram: '', whatsapp: '' }
+    kontak: {
+      sekretariat: 'Program Studi Teknik Elektronika, Politeknik Dewantara, Jl. KH Ahmad Razak 2 No. 7, Kota Palopo, Sulawesi Selatan',
+      email: 'teknikelektronika@polidewa.ac.id',
+      instagram: '',
+      whatsapp: '6285242459746'
+    }
   };
   const adaKontak = ukm.kontak.email || ukm.kontak.instagram || ukm.kontak.whatsapp;
 %>
@@ -136,6 +214,48 @@
   .ek-kontak i { color: var(--teal); font-size: 1.15rem; margin-top: .1rem; }
   .ek-kontak a { color: var(--bp2); font-weight: 600; }
 
+
+  /* ---------- Tambahan masterplan ---------- */
+  .ek-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+  .ek-chips li { padding: .25rem .8rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: .9rem; font-weight: 600; color: var(--bp2); }
+  .ek-note { color: var(--muted); font-size: .92rem; margin: .75rem 0 0; }
+  .ek-ident { display: flex; flex-wrap: wrap; gap: .5rem .9rem; margin: 0 0 1.5rem; padding: 0; list-style: none; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .85rem; color: var(--copper); }
+  .ek-ident li + li::before { content: '•'; margin-right: .9rem; color: rgba(255,255,255,.5); }
+  .ek-fil { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-top: 2rem; }
+  .ek-fil div { border-top: 3px solid var(--teal); padding-top: .6rem; }
+  .ek-fil h3 { font-size: 1.1rem; font-weight: 700; margin: 0 0 .2rem; }
+  .ek-fil p { margin: 0; color: var(--muted); font-size: .93rem; }
+  .ek-prog small { display: block; color: var(--copper-d); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .15rem; }
+  .ek-tags { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+  .ek-tags li { font-size: .8rem; padding: .15rem .6rem; border-radius: .4rem; background: #e6eef8; color: var(--bp2); font-weight: 600; }
+  .ek-divgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.25rem; }
+  .ek-divcard { border: 1px solid var(--line); border-top: 4px solid var(--teal); border-radius: .75rem; padding: 1.25rem 1.35rem; background: #fff; }
+  .ek-divcard h3 { font-size: 1.2rem; font-weight: 700; margin: 0 0 .6rem; display: flex; gap: .6rem; align-items: center; }
+  .ek-divcard h3 i { color: var(--copper-d); }
+  .ek-divcard ul { margin: 0 0 .8rem; padding-left: 1.1rem; color: var(--muted); font-size: .94rem; }
+  .ek-divcard h4 { font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink); margin: 0 0 .2rem; }
+  .ek-divcard p { margin: 0 0 .6rem; font-size: .93rem; color: var(--muted); }
+  .ek-divcard p.warn { color: var(--copper-d); font-weight: 600; margin: 0; }
+  .ek-wajib { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-top: 2rem; padding: 1.25rem; border-radius: .75rem; background: var(--paper); }
+  .ek-wajib h3 { font-size: 1rem; font-weight: 700; margin: 0 0 .15rem; }
+  .ek-wajib p { margin: 0; color: var(--muted); font-size: .92rem; }
+  .ek-wajib-judul { grid-column: 1 / -1; font-weight: 700; margin: 0; }
+  .ek-jalur { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+  .ek-jalur li { background: #fff; border: 1px solid var(--line); border-radius: .6rem; padding: 1rem; border-top: 4px solid var(--copper); }
+  .ek-jalur h3 { font-size: 1.1rem; font-weight: 700; margin: 0; }
+  .ek-jalur small { color: var(--copper-d); font-weight: 600; }
+  .ek-jalur p { margin: .4rem 0 0; color: var(--muted); font-size: .92rem; }
+  .ek-modal { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+  .ek-modal li { border-left: 3px solid var(--teal); padding-left: .8rem; }
+  .ek-modal h3 { font-size: 1rem; font-weight: 700; margin: 0; }
+  .ek-modal p { margin: .15rem 0 0; color: var(--muted); font-size: .9rem; }
+  .ek-kal { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+  .ek-kal li { display: flex; gap: .75rem; align-items: baseline; border-bottom: 1px solid var(--line); padding: .6rem 0; }
+  .ek-kal strong { min-width: 5.5rem; font-family: 'Bricolage Grotesque', Inter, sans-serif; color: var(--bp2); }
+  .ek-kal span { color: var(--muted); font-size: .93rem; }
+  .ek-sub { font-size: 1.15rem; font-weight: 700; margin: 2.5rem 0 1rem; }
+  .ek-kutip { font-family: 'Bricolage Grotesque', Inter, sans-serif; font-size: 1.2rem; max-width: 40rem; color: rgba(255,255,255,.92); margin: 0 0 1rem; }
+
   @media (max-width: 860px) {
     .ek-hero .ek-wrap, .ek-tentang { grid-template-columns: 1fr; }
     .ek-hero .ek-wrap { padding-top: 2.5rem; padding-bottom: 2.5rem; }
@@ -156,6 +276,9 @@
     <div class="ek-wrap">
       <div>
         <h1 id="ekJudul"><%= ukm.nama %></h1>
+        <ul class="ek-ident" aria-label="Identitas">
+          <% ukm.identitas.forEach(function (i) { %><li><%= i %></li><% }); %>
+        </ul>
         <p class="lead"><%= ukm.tagline %></p>
         <p class="sub"><%= ukm.deskripsi %></p>
         <div class="ek-btns">
@@ -188,17 +311,28 @@
 
   <!-- TENTANG, VISI, MISI -->
   <section class="ek-sec" id="tentang" aria-labelledby="ekTentang">
-    <div class="ek-wrap ek-tentang">
-      <div>
-        <h2 id="ekTentang">Tentang kami</h2>
-        <p><%= ukm.tentang %></p>
-        <p class="ek-visi"><%= ukm.visi %></p>
+    <div class="ek-wrap">
+      <div class="ek-tentang">
+        <div>
+          <h2 id="ekTentang">Tentang kami</h2>
+          <p><%= ukm.tentang %></p>
+          <p class="ek-visi"><%= ukm.visi %></p>
+          <ul class="ek-chips" aria-label="Budaya organisasi">
+            <% ukm.budaya.forEach(function (b) { %><li><%= b %></li><% }); %>
+          </ul>
+          <p class="ek-note"><%= ukm.budayaCatatan %></p>
+        </div>
+        <div>
+          <h2>Misi</h2>
+          <ul class="ek-misi">
+            <% ukm.misi.forEach(function (m) { %><li><%= m %></li><% }); %>
+          </ul>
+        </div>
       </div>
-      <div>
-        <h2>Misi</h2>
-        <ul class="ek-misi">
-          <% ukm.misi.forEach(function (m) { %><li><%= m %></li><% }); %>
-        </ul>
+      <div class="ek-fil">
+        <% ukm.filosofi.forEach(function (f) { %>
+        <div><h3><%= f.judul %></h3><p><%= f.isi %></p></div>
+        <% }); %>
       </div>
     </div>
   </section>
@@ -206,21 +340,90 @@
   <!-- PROGRAM -->
   <section class="ek-sec paper" id="program" aria-labelledby="ekProgram">
     <div class="ek-wrap">
-      <h2 id="ekProgram">Program kerja</h2>
-      <p class="intro">Kegiatan yang dijalankan UKM Elektris untuk anggota dan mahasiswa Teknik Elektronika.</p>
+      <h2 id="ekProgram">Enam pilar program</h2>
+      <p class="intro">Kegiatan utama UKM Elektris untuk anggota dan mahasiswa Teknik Elektronika.</p>
       <div class="ek-program">
         <% ukm.program.forEach(function (k) { %>
         <div class="ek-prog">
           <i class="bi <%= k.ikon %>" aria-hidden="true"></i>
-          <div><h3><%= k.judul %></h3><p><%= k.isi %></p></div>
+          <div>
+            <small><%= k.sub %></small>
+            <h3><%= k.judul %></h3>
+            <p><%= k.isi %></p>
+            <ul class="ek-tags"><% k.tags.forEach(function (t) { %><li><%= t %></li><% }); %></ul>
+          </div>
         </div>
+        <% }); %>
+      </div>
+      <h3 class="ek-sub">Program pendukung</h3>
+      <ul class="ek-chips" style="margin-top:0">
+        <% ukm.pendukung.forEach(function (x) { %><li><%= x %></li><% }); %>
+      </ul>
+    </div>
+  </section>
+
+  <!-- EMPAT DIVISI -->
+  <section class="ek-sec" id="divisi" aria-labelledby="ekDivisi">
+    <div class="ek-wrap">
+      <h2 id="ekDivisi">Empat divisi pengembangan</h2>
+      <p class="intro"><%= ukm.divisiPrinsip %></p>
+      <div class="ek-divgrid">
+        <% ukm.divisi.forEach(function (d) { %>
+        <article class="ek-divcard">
+          <h3><i class="bi <%= d.ikon %>" aria-hidden="true"></i><%= d.nama %></h3>
+          <h4>Fokus</h4>
+          <ul><% d.fokus.forEach(function (f) { %><li><%= f %></li><% }); %></ul>
+          <h4>Contoh proyek</h4>
+          <p><%= d.proyek %></p>
+          <% if (d.catatan) { %><p class="warn"><%= d.catatan %></p><% } %>
+        </article>
+        <% }); %>
+      </div>
+      <div class="ek-wajib">
+        <p class="ek-wajib-judul">Tiga kewajiban setiap divisi dalam satu periode</p>
+        <% ukm.kewajiban.forEach(function (w) { %>
+        <div><h3><%= w.judul %></h3><p><%= w.isi %></p></div>
         <% }); %>
       </div>
     </div>
   </section>
 
+  <!-- JALUR ANGGOTA + MODAL INSAN -->
+  <section class="ek-sec paper" id="jalur" aria-labelledby="ekJalur">
+    <div class="ek-wrap">
+      <h2 id="ekJalur">Jalur perkembangan anggota</h2>
+      <p class="intro">Dari anggota baru sampai berkontribusi, setiap anggota punya jalur belajar yang jelas.</p>
+      <ul class="ek-jalur">
+        <% ukm.jalur.forEach(function (j) { %>
+        <li><small><%= j.peran %></small><h3><%= j.judul %></h3><p><%= j.isi %></p></li>
+        <% }); %>
+      </ul>
+      <p class="ek-note"><%= ukm.jalurCatatan %></p>
+
+      <h3 class="ek-sub">Lima modal insan elektronika</h3>
+      <ul class="ek-modal">
+        <% ukm.modal.forEach(function (m) { %>
+        <li><h3><%= m.judul %></h3><p><%= m.isi %></p></li>
+        <% }); %>
+      </ul>
+    </div>
+  </section>
+
+  <!-- KALENDER -->
+  <section class="ek-sec" id="kalender" aria-labelledby="ekKalender">
+    <div class="ek-wrap">
+      <h2 id="ekKalender">Kalender program tahunan</h2>
+      <p class="intro"><%= ukm.kalenderCatatan %></p>
+      <ol class="ek-kal">
+        <% ukm.kalender.forEach(function (k) { %>
+        <li><strong><%= k.bulan %></strong><span><%= k.isi %></span></li>
+        <% }); %>
+      </ol>
+    </div>
+  </section>
+
   <!-- STRUKTUR -->
-  <section class="ek-sec" id="struktur" aria-labelledby="ekStruktur">
+  <section class="ek-sec paper" id="struktur" aria-labelledby="ekStruktur">
     <div class="ek-wrap">
       <h2 id="ekStruktur">Struktur pengurus</h2>
       <p class="intro">Susunan pengurus UKM Elektris periode berjalan.</p>
@@ -232,11 +435,11 @@
           <div class="ek-node"><div class="ek-org-card"><strong><%= p.nama %></strong><span><%= p.jabatan %></span></div></div>
           <% }); %>
         </div>
-      </div>
-      <div class="ek-divisi">
-        <% ukm.divisi.forEach(function (d) { %>
-        <div><h3><%= d.nama %></h3><p><%= d.isi %></p></div>
-        <% }); %>
+        <div class="ek-level">
+          <% ukm.koordinator.forEach(function (p) { %>
+          <div class="ek-node"><div class="ek-org-card"><strong><%= p.nama %></strong><span><%= p.jabatan %></span></div></div>
+          <% }); %>
+        </div>
       </div>
     </div>
   </section>
@@ -245,6 +448,7 @@
   <section class="ek-sec ek-gabung" id="gabung" aria-labelledby="ekGabung">
     <div class="ek-wrap">
       <h2 id="ekGabung"><%= ukm.gabung.judul %></h2>
+      <p class="ek-kutip"><%= ukm.gabung.kutipan %></p>
       <ol class="ek-langkah">
         <% ukm.gabung.langkah.forEach(function (l) { %>
         <li><h3><%= l.judul %></h3><p><%= l.isi %></p></li>
@@ -267,7 +471,6 @@
         <% if (ukm.kontak.email) { %><p><i class="bi bi-envelope" aria-hidden="true"></i><a href="mailto:<%= ukm.kontak.email %>"><%= ukm.kontak.email %></a></p><% } %>
         <% if (ukm.kontak.instagram) { %><p><i class="bi bi-instagram" aria-hidden="true"></i><a href="https://instagram.com/<%= ukm.kontak.instagram %>" target="_blank" rel="noopener">@<%= ukm.kontak.instagram %></a></p><% } %>
         <% if (ukm.kontak.whatsapp) { %><p><i class="bi bi-whatsapp" aria-hidden="true"></i><a href="https://wa.me/<%= ukm.kontak.whatsapp %>" target="_blank" rel="noopener">Hubungi lewat WhatsApp</a></p><% } %>
-        <% if (!adaKontak) { %><p class="text-muted"><i class="bi bi-info-circle" aria-hidden="true"></i><span>Email, Instagram, dan WhatsApp akan tampil di sini setelah diisi.</span></p><% } %>
       </div>
     </div>
   </section>
