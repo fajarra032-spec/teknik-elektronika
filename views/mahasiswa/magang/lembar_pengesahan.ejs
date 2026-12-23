@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Lembar Pengesahan Laporan Magang <%= d.ke %> - <%= d.nama %></title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    @page { size: A4; margin: 1.5cm 2.2cm 2cm 2.2cm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e9edf3; font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.4; color: #000; }
+    .alat { position: sticky; top: 0; z-index: 10; display: flex; gap: .5rem; justify-content: space-between; align-items: center; padding: .6rem 1rem; background: #1b2a4a; font-family: system-ui, sans-serif; }
+    .alat span { color: #fff; font-weight: 600; font-size: .95rem; }
+    .alat a, .alat button { display: inline-flex; gap: .4rem; align-items: center; border: 1px solid rgba(255,255,255,.4); background: transparent; color: #fff; border-radius: 8px; padding: .4rem .9rem; font-size: .9rem; font-weight: 600; text-decoration: none; cursor: pointer; font-family: inherit; }
+    .alat .utama { background: #fff; color: #1b2a4a; }
+    .kertas { width: 21cm; min-height: 29.7cm; margin: 1.25rem auto; background: #fff; padding: 1.5cm 2.2cm 2cm; box-shadow: 0 2px 14px rgba(27,42,74,.18); }
+    .kop { display: block; max-width: 100%; height: auto; margin-bottom: .4cm; }
+    h1 { text-align: center; font-size: 14pt; margin: .6cm 0 .1cm; text-decoration: underline; }
+    .sub { text-align: center; font-weight: bold; margin: 0 0 .8cm; }
+    table.biodata { border-collapse: collapse; margin: .3cm 0 .5cm 1cm; }
+    table.biodata td { padding: 2px 6px 2px 0; vertical-align: top; }
+    table.biodata td:first-child { width: 4.2cm; }
+    .judul-lap { text-align: center; font-weight: bold; margin: .3cm 1cm .5cm; }
+    p { margin: 0 0 .35cm; text-align: justify; }
+    .tanggal { text-align: right; margin: .6cm 0 .3cm; }
+    .ttd { display: flex; justify-content: space-between; gap: 1cm; text-align: center; }
+    .ttd > div { width: 48%; }
+    .ttd img { width: 3.4cm; height: 3.4cm; display: block; margin: .25cm auto .15cm; }
+    .ttd .nama { font-weight: bold; text-decoration: underline; }
+    .ttd .kode { font-family: 'Courier New', monospace; font-size: 8.5pt; color: #333; }
+    .catatan { margin-top: .8cm; padding-top: .3cm; border-top: 1px solid #999; font-size: 9pt; color: #333; text-align: justify; }
+    @media print {
+      body { background: #fff; }
+      .alat { display: none !important; }
+      .kertas { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+    }
+    @media screen and (max-width: 22cm) { .kertas { width: auto; margin: 0; padding: 1rem; box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="alat">
+    <span>Lembar Pengesahan - Laporan Magang <%= d.ke %></span>
+    <div>
+      <a href="/mahasiswa/magang/laporan"><i class="bi bi-arrow-left"></i> Kembali</a>
+      <button type="button" class="utama" onclick="window.print()"><i class="bi bi-printer"></i> Cetak / Simpan PDF</button>
+    </div>
+  </div>
+
+  <main class="kertas">
+    <% if (d.kop) { %><img class="kop" src="<%= d.kop %>" alt="Kop Politeknik Dewantara"><% } %>
+
+    <h1>LEMBAR PENGESAHAN</h1>
+    <p class="sub">LAPORAN MAGANG <%= d.ke %></p>
+
+    <div class="judul-lap"><%= d.judul %></div>
+
+    <p>Laporan magang ini disusun oleh:</p>
+    <table class="biodata">
+      <tr><td>Nama</td><td>:</td><td><%= d.nama %></td></tr>
+      <tr><td>NIM</td><td>:</td><td><%= d.nim %></td></tr>
+      <tr><td>Program Studi</td><td>:</td><td><%= d.prodi %></td></tr>
+      <% if (d.perusahaan) { %><tr><td>Tempat Magang</td><td>:</td><td><%= d.perusahaan %></td></tr><% } %>
+    </table>
+
+    <p>Telah diperiksa dan disetujui oleh Dosen Pembimbing<%= d.tanggalAcc ? ' pada tanggal ' + d.tanggalAcc : '' %>, serta nilai akhir magang telah ditetapkan oleh Ketua Program Studi, sehingga laporan ini dinyatakan <strong>sah</strong> sebagai laporan magang Program Studi <%= d.prodi %> Politeknik Dewantara.</p>
+
+    <p class="tanggal"><%= d.kota %>, <%= d.tanggal %></p>
+
+    <div class="ttd">
+      <div>
+        <p style="text-align:center;margin:0">Dosen Pembimbing,</p>
+        <img src="<%= d.pembimbing.qr %>" alt="QR tanda tangan Dosen Pembimbing">
+        <div class="nama"><%= d.pembimbing.nama %></div>
+        <div>NUPTK/NIDN. <%= d.pembimbing.nuptk %></div>
+        <div class="kode"><%= d.pembimbing.kode %></div>
+      </div>
+      <div>
+        <p style="text-align:center;margin:0">Ketua Program Studi,</p>
+        <img src="<%= d.kaprodi.qr %>" alt="QR tanda tangan Ketua Program Studi">
+        <div class="nama"><%= d.kaprodi.nama %></div>
+        <div>NUPTK. <%= d.kaprodi.nuptk %></div>
+        <div class="kode"><%= d.kaprodi.kode %></div>
+      </div>
+    </div>
+
+    <div class="catatan">
+      Dokumen ini ditandatangani secara elektronik dan sah tanpa tanda tangan basah. Untuk memeriksa keasliannya, pindai kode QR di atas dengan kamera ponsel, atau masukkan kode di bawah QR pada <%= d.urlValidasi %>.
+    </div>
+  </main>
+</body>
+</html>

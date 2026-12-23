@@ -33,6 +33,7 @@ const { getBypassMagang, cekSyaratUploadLaporan } = require('../../helpers/bypas
 const { hariIniWITA, pilihPeriodeDefault, rentangLogbookPeriode, terapkanRentang, dalamRentang, ambilPeriodePerMahasiswa, statistikLogbookPeriode } = require('../../helpers/periodeMagangHelper');
 const { logbookHariIniTerisi } = require('../../helpers/logbookNotifHelper');
 const magangNotif = require('../../helpers/magangNotifHelper');
+const { cekSyarat: cekSyaratPengesahan, siapkanLembar } = require('../../helpers/lembarPengesahanHelper');
 const {
   calculateProgress,
   groupLogbookByMinggu,
@@ -1176,7 +1177,8 @@ router.get('/laporan', async (req, res) => {
       judulMap,
       periodePerNomor,
       syaratUpload,
-      pembimbing
+      pembimbing,
+      pengesahanSiap: Object.fromEntries([1, 2, 3].map(i => [i, cekSyaratPengesahan(laporanList[i - 1].data, periodePerNomor[i]).boleh]))
     });
   } catch (error) {
     console.error('Error:', error);
@@ -1417,6 +1419,26 @@ router.post('/seminar/:id/batal', async (req, res) => {
   } catch (error) {
     console.error('Error:', error);
     res.status(500).send('Gagal membatalkan');
+  }
+});
+
+// ============================================================================
+// LEMBAR PENGESAHAN OTOMATIS (tanda tangan QR)
+// Terbit bila laporan sudah di-ACC Dosen Pembimbing DAN nilai akhir magang
+// sudah dikunci Kaprodi. Lihat helpers/lembarPengesahanHelper.js.
+// ============================================================================
+router.get('/laporan/:ke/pengesahan', async (req, res) => {
+  try {
+    const ke = parseInt(req.params.ke, 10);
+    if (![1, 2, 3].includes(ke)) return res.status(404).render('error', { title: 'Tidak ditemukan', message: 'Laporan tidak ditemukan.' });
+    const hasil = await siapkanLembar(req.user.id, ke);
+    if (!hasil.boleh) {
+      return res.status(403).render('error', { title: 'Lembar Pengesahan Belum Tersedia', message: hasil.kurang.join('. ') + '.' });
+    }
+    res.render('mahasiswa/magang/lembar_pengesahan', { d: hasil.data });
+  } catch (error) {
+    console.error('Error lembar pengesahan:', error);
+    res.status(500).render('error', { title: 'Error', message: 'Gagal membuat lembar pengesahan: ' + error.message });
   }
 });
 

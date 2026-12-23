@@ -172,6 +172,7 @@ router.post('/:laporanId/status', async (req, res) => {
       const abstrakInput = String(req.body.abstrak || '').trim().slice(0, 3000);
       updateData.approvedAt = new Date().toISOString();
       updateData.approvedBy = req.dosen.id;
+      updateData.approvedByRole = 'dosen';   // dipakai Lembar Pengesahan (ACC harus dari pembimbing)
       updateData.judul = d.judul || judulPublik;
       updateData.judulPublik = judulPublik;
       updateData.abstrak = abstrakInput || d.abstrak ||

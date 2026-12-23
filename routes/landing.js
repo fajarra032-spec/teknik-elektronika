@@ -742,6 +742,10 @@ router.get('/validasi', async (req, res) => {
           hasil = { jenis: 'Surat Permohonan Kunjungan Industri', nama: d.namaPerusahaan || '-', jenisSurat: `Nomor ${d.nomorSurat || '-'}`, tanggal: d.tanggalSurat || d.disetujuiAt, status: 'Disetujui' };
         }
       }
+
+      if (!hasil && /^LP-[A-Z0-9]{10}$/i.test(kodeTrim)) {
+        hasil = await require('../helpers/lembarPengesahanHelper').cariLembarByKode(kodeTrim.toUpperCase());
+      }
     } catch (error) {
       console.error('Error validasi surat:', error);
     }

@@ -431,6 +431,17 @@
                 <i class="bi bi-calendar3 me-1"></i>Diunggah: <%= new Date(item.data.uploadedAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) %>
               </p>
 
+              <!-- ===== LEMBAR PENGESAHAN OTOMATIS ===== -->
+              <% if (isApproved) { %>
+                <% if (typeof pengesahanSiap !== 'undefined' && pengesahanSiap[i]) { %>
+                  <a href="/mahasiswa/magang/laporan/<%= i %>/pengesahan" target="_blank" class="btn btn-success btn-sm w-100 mb-2">
+                    <i class="bi bi-qr-code me-1"></i>Cetak Lembar Pengesahan
+                  </a>
+                <% } else { %>
+                  <p class="small text-muted mb-2"><i class="bi bi-hourglass-split me-1"></i>Lembar pengesahan tersedia setelah nilai akhir magang dikunci Kaprodi.</p>
+                <% } %>
+              <% } %>
+
               <!-- ===== KOMENTAR ===== -->
               <% if (item.data.komentar && item.data.komentar.length > 0) { %>
                 <div class="komentar-section">
