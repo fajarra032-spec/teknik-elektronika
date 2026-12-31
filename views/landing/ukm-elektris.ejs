@@ -362,6 +362,36 @@
     </div>
   </section>
 
+  <!-- PROKER & KARYA (diisi pengurus lewat /ukm-elektris/kelola) -->
+  <section class="ek-sec" id="proker">
+    <div class="ek-wrap">
+      <h2>Program kerja</h2>
+      <% if (bolehKelola) { %><p><a class="ek-btn ek-btn-utama" href="/ukm-elektris/kelola">Kelola proker &amp; karya</a></p><% } %>
+      <% if (!proker.length) { %><p>Belum ada program kerja.</p><% } %>
+      <div class="row g-3">
+        <% proker.forEach(function (p) { %>
+        <div class="col-md-6"><div class="card card-body h-100">
+          <small><%= p.status %><% if (p.waktu) { %> · <%= p.waktu %><% } %></small>
+          <h3 class="h5"><%= p.judul %></h3><p class="mb-0"><%= p.deskripsi %></p>
+        </div></div>
+        <% }) %>
+      </div>
+      <h2 class="mt-5" id="karya">Karya anggota</h2>
+      <% if (!karya.length) { %><p>Belum ada karya.</p><% } %>
+      <div class="row g-3">
+        <% karya.forEach(function (k) { %>
+        <div class="col-md-4"><div class="card h-100">
+          <% if (k.fotoUrl) { %><img src="<%= k.fotoUrl %>" class="card-img-top" alt="<%= k.judul %>" loading="lazy"><% } %>
+          <div class="card-body">
+            <h3 class="h5"><%= k.judul %></h3><small><%= k.pembuat %></small><p><%= k.deskripsi %></p>
+            <% if (k.tautan) { %><a href="<%= k.tautan %>" target="_blank" rel="noopener">Lihat karya</a><% } %>
+          </div>
+        </div></div>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
   <!-- EMPAT DIVISI -->
   <section class="ek-sec" id="divisi" aria-labelledby="ekDivisi">
     <div class="ek-wrap">

@@ -1059,9 +1059,7 @@ function ambilKelompokMagang() {
 // MAGANG - mahasiswa yang sedang & telah selesai magang.
 // Selesai = sudah ditetapkan Lulus, atau periode magangnya sudah punya nilai akhir.
 // UKM Elektris - halaman profil unit kegiatan mahasiswa (isi diedit di views/landing/ukm-elektris.ejs)
-router.get('/ukm-elektris', (req, res) => {
-  res.render('landing/ukm-elektris', { title: 'UKM Elektris', user: req.user || null });
-});
+router.use(require('./ukmElektris'));
 
 router.get('/magang', async (req, res) => {
   try {

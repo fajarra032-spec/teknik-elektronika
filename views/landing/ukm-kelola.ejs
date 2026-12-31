@@ -1,0 +1,53 @@
+<%- include('../partials/header-landing') %>
+<main class="container py-4" style="max-width:860px">
+  <h1 class="h3">Kelola UKM Elektris</h1>
+  <p><a href="/ukm-elektris">← Lihat halaman UKM</a></p>
+  <% if (pesan) { %><div class="alert alert-info"><%= pesan %></div><% } %>
+
+  <h2 class="h5 mt-4">Program kerja</h2>
+  <% [{}].concat(proker).forEach(function (p) { %>
+  <details class="card card-body mb-2">
+    <summary><%= p.id ? p.judul + ' (' + p.status + ')' : '+ Tambah proker' %></summary>
+    <form method="post" action="/ukm-elektris/kelola/proker<%= p.id ? '/' + p.id : '' %>" class="mt-3">
+      <input class="form-control mb-2" name="judul" placeholder="Nama proker" value="<%= p.judul || '' %>" maxlength="120" required>
+      <input class="form-control mb-2" name="waktu" placeholder="Waktu, mis. Maret 2027" value="<%= p.waktu || '' %>">
+      <select class="form-select mb-2" name="status"><% STATUS.forEach(function (s) { %><option <%= p.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select>
+      <textarea class="form-control mb-2" name="deskripsi" placeholder="Deskripsi"><%= p.deskripsi || '' %></textarea>
+      <button class="btn btn-primary btn-sm">Simpan</button>
+    </form>
+    <% if (p.id) { %><form method="post" action="/ukm-elektris/kelola/proker/<%= p.id %>/hapus" onsubmit="return confirm('Hapus proker ini?')" class="mt-2"><button class="btn btn-outline-danger btn-sm">Hapus</button></form><% } %>
+  </details>
+  <% }) %>
+
+  <h2 class="h5 mt-4">Karya</h2>
+  <form method="post" action="/ukm-elektris/kelola/karya" enctype="multipart/form-data" class="card card-body mb-3">
+    <input class="form-control mb-2" name="judul" placeholder="Judul karya" maxlength="120" required>
+    <input class="form-control mb-2" name="pembuat" placeholder="Nama pembuat / tim">
+    <textarea class="form-control mb-2" name="deskripsi" placeholder="Deskripsi"></textarea>
+    <input class="form-control mb-2" type="url" name="tautan" placeholder="Tautan video/dokumen (opsional)">
+    <label class="form-label">Foto (JPG/PNG/WEBP, maks 5 MB)</label>
+    <input class="form-control mb-2" type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+    <div><button class="btn btn-primary btn-sm">Tambah karya</button></div>
+  </form>
+  <% karya.forEach(function (k) { %>
+  <form method="post" action="/ukm-elektris/kelola/karya/<%= k.id %>/hapus" onsubmit="return confirm('Hapus karya ini?')" class="d-flex justify-content-between border rounded p-2 mb-2">
+    <span><%= k.judul %></span><button class="btn btn-outline-danger btn-sm">Hapus</button>
+  </form>
+  <% }) %>
+
+  <% if (user.role === 'admin') { %>
+  <h2 class="h5 mt-4">Akses mahasiswa pengurus</h2>
+  <form method="post" action="/ukm-elektris/kelola/pengurus" class="d-flex gap-2 mb-2">
+    <input class="form-control" name="nim" placeholder="NIM mahasiswa" required>
+    <button class="btn btn-success">Beri akses</button>
+  </form>
+  <% pengurus.forEach(function (m) { %>
+  <form method="post" action="/ukm-elektris/kelola/pengurus" class="d-flex justify-content-between border rounded p-2 mb-2">
+    <span><%= m.nama %> (<%= m.nim %>)</span>
+    <input type="hidden" name="nim" value="<%= m.nim %>"><input type="hidden" name="aksi" value="cabut">
+    <button class="btn btn-outline-danger btn-sm">Cabut</button>
+  </form>
+  <% }) %>
+  <% } %>
+</main>
+<%- include('../partials/footer-landing') %>
