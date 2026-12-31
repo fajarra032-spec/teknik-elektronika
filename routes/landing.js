@@ -1065,6 +1065,39 @@ function ambilKelompokMagang() {
 // UKM Elektris - halaman profil unit kegiatan mahasiswa (isi diedit di views/landing/ukm-elektris.ejs)
 router.use(require('./ukmElektris'));
 
+// Unduh logbook SEMUA dosen pembimbing. Berisi data mahasiswa & catatan
+// konsultasi, jadi HANYA untuk admin / pengelola magang yang sudah login.
+const { verifyToken: wajibLogin, isAdmin: hanyaAdmin } = require('../middleware/auth');
+router.get('/magang/logbook-dosen', wajibLogin, hanyaAdmin, async (req, res) => {
+  const gagal = (e) => {
+    console.error('Error unduh logbook semua dosen:', e);
+    res.status(500).send('Gagal membuat logbook. Coba tombol Lihat, lalu Cetak > Simpan sebagai PDF.');
+  };
+  try {
+    const helper = require('../helpers/logbookDosenHelper');
+    const bulan = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(req.query.bulan || '')) ? req.query.bulan : hariIniWITA().substring(0, 7);
+    const lembar = await helper.buildLogbookSemuaDosen(bulan);
+    if (!lembar.length) return res.status(404).send('Belum ada data magang atau konsultasi pada bulan ' + bulan + '.');
+
+    const dicetak = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Makassar' });
+    for (const l of lembar) l.validasi = await helper.terbitkanValidasi(l.dosenId, l);
+
+    res.render('magang/logbook_dosen_print', { title: `Logbook Semua Dosen Pembimbing - ${bulan}`, lembar, dicetak }, async (err, html) => {
+      if (err) return gagal(err);
+      if (req.query.pdf !== '1') return res.send(html);
+      try {
+        const pdf = await require('../helpers/logbookPdfHelper').htmlKePdf(html);
+        res.set({
+          'Content-Type': 'application/pdf',
+          'Content-Disposition': `attachment; filename="Logbook_Dosen_Pembimbing_${bulan}.pdf"`,
+          'Cache-Control': 'no-store'
+        });
+        res.send(pdf);
+      } catch (e) { gagal(e); }
+    });
+  } catch (e) { gagal(e); }
+});
+
 router.get('/magang', async (req, res) => {
   try {
     const data = await ambilKelompokMagang();

@@ -158,4 +158,27 @@ async function cariLogbookDosenByKode(kode) {
   };
 }
 
-module.exports = { buildLogbookDosenData, terbitkanValidasi, cariLogbookDosenByKode };
+/**
+ * Lembar SEMUA dosen pembimbing untuk satu bulan (pengelola magang).
+ * Dosen tanpa mahasiswa magang / konsultasi pada bulan itu dilewati.
+ */
+async function buildLogbookSemuaDosen(bulan) {
+  const periodeSnap = await db.collection('magangPeriod').get();
+  const ids = Array.from(new Set(periodeSnap.docs
+    .map((d) => d.data()).filter((p) => p.status !== 'cancelled' && p.mahasiswaId)
+    .map((p) => p.mahasiswaId)));
+  if (ids.length === 0) return [];
+  const users = await db.getAll(...ids.map((id) => db.collection('users').doc(id)));
+  const dosenIds = Array.from(new Set(users
+    .map((u) => (u.exists ? u.data().dosenPaId : null)).filter(Boolean)));
+
+  const lembar = [];
+  // Berurutan agar tidak membanjiri Firestore
+  for (const id of dosenIds) {
+    const data = await buildLogbookDosenData({ id }, bulan);
+    if (data.baris.length) lembar.push({ dosenId: id, ...data });
+  }
+  return lembar.sort((a, b) => a.namaDosen.localeCompare(b.namaDosen, 'id'));
+}
+
+module.exports = { buildLogbookSemuaDosen, buildLogbookDosenData, terbitkanValidasi, cariLogbookDosenByKode };

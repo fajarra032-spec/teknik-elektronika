@@ -63,6 +63,18 @@
     <input type="search" id="mgCari" class="form-control" placeholder="Cari nama, NIM, atau tempat magang" aria-label="Cari mahasiswa magang">
   </div>
 
+  <% if (user && user.role === 'admin') { %>
+    <form class="card card-body mb-4" action="/magang/logbook-dosen" method="get">
+      <label for="bulanLogbook" class="fw-bold mb-2"><i class="bi bi-journal-text me-2"></i>Logbook semua dosen pembimbing</label>
+      <div class="d-flex flex-wrap gap-2">
+        <input type="month" id="bulanLogbook" name="bulan" class="form-control" style="max-width:220px" required
+               value="<%= new Date(Date.now() + 8 * 3600 * 1000).toISOString().substring(0, 7) %>">
+        <button class="btn btn-primary" name="pdf" value="1"><i class="bi bi-download me-1"></i>Unduh PDF</button>
+        <button class="btn btn-outline-primary" formtarget="_blank"><i class="bi bi-eye me-1"></i>Lihat</button>
+      </div>
+    </form>
+  <% } %>
+
   <% kelompok.forEach(k => { %>
     <h2 class="h4 fw-bold mt-4 mb-3"><i class="bi <%= k.ikon %> me-2"></i><%= k.judul %> (<%= k.data.length %>)</h2>
     <% if (!k.data.length) { %><p class="text-muted"><%= k.kosong %></p><% } %>

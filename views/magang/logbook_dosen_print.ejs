@@ -21,43 +21,38 @@
     table.log tbody tr:nth-child(even) td { background: #f5f9fd; }
     table.isian td.no { text-align: center; }
     .catatan { margin-bottom: 3px; }
-    table.bingkai { width: 100%; border-collapse: collapse; }
-    table.bingkai > tbody > tr > td, table.bingkai > tfoot > tr > td { padding: 0; }
-    .ruang-kaki { height: 2.6cm; }
-    .kaki { display: flex; align-items: center; gap: 12px; border-top: 2px solid #0070c0; padding-top: 6px; margin-top: 24px; font-size: 8pt; color: #333; }
+    .lembar-dosen { display: flex; flex-direction: column; min-height: 270mm; }
+    .lembar-dosen + .lembar-dosen { page-break-before: always; }
+    .lembar-dosen + .lembar-dosen .print-btn { display: none; }
+    .kaki { display: flex; align-items: center; gap: 12px; border-top: 2px solid #0070c0; padding-top: 6px; margin-top: auto; font-size: 8pt; color: #333; }
     .kaki img { width: 2cm; height: 2cm; }
     .kaki .kode { font-family: 'Courier New', monospace; font-size: 10pt; font-weight: 700; }
-    @media print {
-      .kaki { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; background: #fff; }
-    }
-    @media screen { .ruang-kaki { display: none; } }
+    @media screen { .lembar-dosen { min-height: 0; margin-bottom: 40px; } .kaki { margin-top: 24px; } }
   </style>
 </head>
 <body>
-<div class="halaman">
-  <table class="bingkai">
-    <tfoot><tr><td><div class="ruang-kaki"></div></td></tr></tfoot>
-    <tbody><tr><td>
+<% (typeof lembar !== 'undefined' ? lembar : [locals]).forEach(function (l) { %>
+<div class="halaman lembar-dosen">
       <%- include('_kop') %>
       <div class="garis-kop"></div>
 
       <div class="judul-logbook">
         <h4>LOGBOOK DOSEN PEMBIMBING MAGANG</h4>
-        <div>Bulan <%= labelBulan %></div>
+        <div>Bulan <%= l.labelBulan %></div>
       </div>
 
       <table class="isian info">
         <colgroup><col style="width:27%"><col></colgroup>
         <tbody>
-          <tr><td class="label">Semester / Tahun Akademik</td><td><%= semesterTahun %></td></tr>
-          <tr><td class="label">Periode Magang</td><td><%= periodeMulai || '..............' %> s.d. <%= periodeSelesai || '..............' %></td></tr>
+          <tr><td class="label">Semester / Tahun Akademik</td><td><%= l.semesterTahun %></td></tr>
+          <tr><td class="label">Periode Magang</td><td><%= l.periodeMulai || '..............' %> s.d. <%= l.periodeSelesai || '..............' %></td></tr>
         </tbody>
       </table>
 
       <h5 class="bagian">A. Identitas Dosen Pembimbing</h5>
       <table class="isian info">
         <colgroup><col style="width:27%"><col></colgroup>
-        <tbody><tr><td class="label">Nama Dosen</td><td><%= namaDosen %></td></tr></tbody>
+        <tbody><tr><td class="label">Nama Dosen</td><td><%= l.namaDosen %></td></tr></tbody>
       </table>
 
       <h5 class="bagian">B. LOG MINGGUAN</h5>
@@ -65,7 +60,7 @@
         <colgroup><col style="width:6%"><col style="width:18%"><col style="width:16%"><col style="width:30%"><col style="width:30%"></colgroup>
         <thead><tr><th>No</th><th>Nama Mahasiswa</th><th>Tempat Magang</th><th>TGL 1-15</th><th>TGL 16-31</th></tr></thead>
         <tbody>
-          <% for (let i = 0; i < Math.max(minBaris, baris.length); i++) { const b = baris[i]; %>
+          <% for (let i = 0; i < Math.max(l.minBaris, l.baris.length); i++) { const b = l.baris[i]; %>
             <tr>
               <td class="no"><%= i + 1 %></td>
               <td><%= b ? b.nama : '' %></td>
@@ -77,19 +72,18 @@
           <% } %>
         </tbody>
       </table>
-    </td></tr></tbody>
-  </table>
 
   <div class="kaki">
-    <% if (validasi) { %><img src="<%= validasi.qr %>" alt="QR validasi"><% } %>
+    <% if (l.validasi) { %><img src="<%= l.validasi.qr %>" alt="QR validasi"><% } %>
     <div>
       Dokumen ini dicetak dari Sistem Informasi Teknik Elektronika Politeknik Dewantara pada <%= dicetak %> WITA.
-      <% if (validasi) { %>
-        <br>Kode validasi: <span class="kode"><%= validasi.kode %></span>
-        <br>Pindai QR atau masukkan kode di <%= validasi.urlValidasi %>
+      <% if (l.validasi) { %>
+        <br>Kode validasi: <span class="kode"><%= l.validasi.kode %></span>
+        <br>Pindai QR atau masukkan kode di <%= l.validasi.urlValidasi %>
       <% } %>
     </div>
   </div>
 </div>
+<% }) %>
 </body>
 </html>
