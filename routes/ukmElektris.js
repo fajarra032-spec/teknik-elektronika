@@ -86,7 +86,9 @@ router.post('/ukm-elektris/kelola/karya', pengelola, (req, res) => upload(req, r
   } catch (e) { console.error(e); balik(res, 'Gagal menyimpan karya'); }
 }));
 
-router.post('/ukm-elektris/kelola/:jenis(proker|karya)/:id/hapus', pengelola, async (req, res) => {
+router.post('/ukm-elektris/kelola/:jenis/:id/hapus', pengelola, async (req, res, next) => {
+  // Express 5 tidak mendukung :jenis(proker|karya), jadi nilainya dicek di sini
+  if (!Object.prototype.hasOwnProperty.call(KOLEKSI, req.params.jenis)) return next();
   try {
     const ref = db.collection(KOLEKSI[req.params.jenis]).doc(req.params.id);
     const fileId = ((await ref.get()).data() || {}).fotoFileId;

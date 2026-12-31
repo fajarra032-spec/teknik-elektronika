@@ -7,6 +7,8 @@
 // Hanya catatan milik dosen yang mencetak. Hak akses dicek oleh rute.
 // ============================================================================
 
+const crypto = require('crypto');
+const QRCode = require('qrcode');
 const { db } = require('../config/firebaseAdmin');
 const { getMahasiswaBimbinganPa } = require('./pembimbingHelper');
 const { getKonsultasiByPeriod } = require('./konsultasiLogbookHelper');
@@ -15,6 +17,8 @@ const { ambilPeriodePerMahasiswa, hariIniWITA } = require('./periodeMagangHelper
 const { getSemesterForDate } = require('./academicHelper');
 
 const MIN_BARIS = 8; // sama dengan jumlah baris pada format resmi
+const KOLEKSI_VALIDASI = 'logbookDosenValidasi';
+const SITUS = () => String(process.env.SITE_URL || 'https://elektronika.polidewa.ac.id').replace(/\/+$/, '');
 
 const tgl = (t) => String(t || '').substring(0, 10);
 
@@ -112,4 +116,43 @@ async function buildLogbookDosenData(dosen, bulan, kosong) {
   return data;
 }
 
-module.exports = { buildLogbookDosenData };
+/**
+ * Terbitkan kode validasi + QR untuk satu cetakan. Kode dihitung dari ISI lembar:
+ * isi sama -> kode sama (tidak menumpuk dokumen), isi berubah -> kode baru.
+ */
+async function terbitkanValidasi(dosenId, data) {
+  const isi = JSON.stringify([dosenId, data.namaDosen, data.labelBulan, data.periodeMulai, data.periodeSelesai, data.baris]);
+  const kode = 'LD-' + crypto.createHash('sha256').update(isi + (process.env.SECRET_KEY || 'polidewa'))
+    .digest('hex').substring(0, 10).toUpperCase();
+
+  const ref = db.collection(KOLEKSI_VALIDASI).doc(kode);
+  if (!(await ref.get()).exists) {
+    await ref.set({
+      dosenId,
+      dosenNama: data.namaDosen,
+      labelBulan: data.labelBulan,
+      jumlahMahasiswa: data.baris.length,
+      jumlahCatatan: data.baris.reduce((n, b) => n + b.paruh1.length + b.paruh2.length, 0),
+      createdAt: new Date().toISOString()
+    });
+  }
+  const url = `${SITUS()}/validasi?kode=${kode}`;
+  const qr = await QRCode.toDataURL(url, { errorCorrectionLevel: 'M', margin: 1, width: 240 });
+  return { kode, qr, urlValidasi: `${SITUS()}/validasi` };
+}
+
+/** Untuk halaman /validasi. */
+async function cariLogbookDosenByKode(kode) {
+  const doc = await db.collection(KOLEKSI_VALIDASI).doc(kode).get();
+  if (!doc.exists) return null;
+  const d = doc.data();
+  return {
+    jenis: 'Logbook Dosen Pembimbing Magang',
+    nama: d.dosenNama || '-',
+    jenisSurat: `${d.labelBulan}: ${d.jumlahMahasiswa} mahasiswa, ${d.jumlahCatatan} catatan konsultasi`,
+    tanggal: d.createdAt,
+    status: 'Diterbitkan oleh sistem'
+  };
+}
+
+module.exports = { buildLogbookDosenData, terbitkanValidasi, cariLogbookDosenByKode };

@@ -40,7 +40,7 @@ const { hariIniWITA, pilihPeriodeDefault, rentangLogbookPeriode, terapkanRentang
 const { getMagangPeriodsByMahasiswa: getSemuaPeriodeMahasiswa } = require('../../models/magangPeriodModel');
 const { tampilkanCetakLogbook } = require('../../helpers/logbookPdfHelper');
 const magangNotif = require('../../helpers/magangNotifHelper');
-const { buildLogbookDosenData } = require('../../helpers/logbookDosenHelper');
+const { buildLogbookDosenData, terbitkanValidasi } = require('../../helpers/logbookDosenHelper');
 const {
   ROLE_PEMBIMBING,
   isPembimbingMahasiswa,
@@ -201,7 +201,10 @@ async function getActiveMagangPeriods(mahasiswaId) {
 router.get('/cetak-logbook-dosen', async (req, res) => {
   try {
     const data = await buildLogbookDosenData(req.dosen, req.query.bulan, req.query.kosong === '1');
-    res.render('magang/logbook_dosen_print', data);
+    // Format kosong tidak diberi kode: isinya ditulis tangan, tidak bisa divalidasi
+    const validasi = req.query.kosong === '1' ? null : await terbitkanValidasi(req.dosen.id, data);
+    const dicetak = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Makassar' });
+    res.render('magang/logbook_dosen_print', { ...data, validasi, dicetak });
   } catch (error) {
     console.error('Error cetak logbook dosen pembimbing:', error);
     res.status(500).send('Gagal mencetak logbook dosen');

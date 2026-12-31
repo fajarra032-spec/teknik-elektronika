@@ -6,48 +6,90 @@
   <title><%= title %></title>
   <%- include('_kop_css') %>
   <style>
-    h4.judul-logbook { font-size: 11pt; margin: 18px 0 10px; }
-    h5.bagian { font-size: 11pt; margin: 18px 0 6px; }
+    .garis-kop { border-top: 3px solid #0070c0; border-bottom: 1px solid #0070c0; height: 6px; margin-top: -6px; }
+    .judul-logbook { text-align: center; margin: 16px 0 14px; }
+    .judul-logbook h4 { font-size: 13pt; margin: 0; color: #0b3d6e; letter-spacing: .5px; }
+    .judul-logbook div { font-size: 10pt; margin-top: 3px; }
+    h5.bagian { font-size: 10.5pt; margin: 16px 0 6px; color: #0b3d6e; border-left: 4px solid #0070c0; padding-left: 7px; }
     table.isian { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9pt; }
-    table.isian th, table.isian td { border: 1px solid #000; padding: 4px 6px; vertical-align: top; overflow-wrap: anywhere; }
-    table.isian th { background: #f2f2f2; text-align: center; font-weight: normal; }
+    table.isian th, table.isian td { border: 1px solid #5b7ea3; padding: 5px 7px; vertical-align: top; overflow-wrap: anywhere; }
+    table.isian th { background: #0b4f8a; color: #fff; text-align: center; vertical-align: middle; }
     table.isian thead { display: table-header-group; }
     table.isian tr { page-break-inside: avoid; }
-    table.log tbody tr { height: .85cm; }
+    table.info td.label { background: #e8f1fa; font-weight: 700; }
+    table.log tbody tr { height: .9cm; }
+    table.log tbody tr:nth-child(even) td { background: #f5f9fd; }
     table.isian td.no { text-align: center; }
     .catatan { margin-bottom: 3px; }
+    table.bingkai { width: 100%; border-collapse: collapse; }
+    table.bingkai > tbody > tr > td, table.bingkai > tfoot > tr > td { padding: 0; }
+    .ruang-kaki { height: 2.6cm; }
+    .kaki { display: flex; align-items: center; gap: 12px; border-top: 2px solid #0070c0; padding-top: 6px; margin-top: 24px; font-size: 8pt; color: #333; }
+    .kaki img { width: 2cm; height: 2cm; }
+    .kaki .kode { font-family: 'Courier New', monospace; font-size: 10pt; font-weight: 700; }
+    @media print {
+      .kaki { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; background: #fff; }
+    }
+    @media screen { .ruang-kaki { display: none; } }
   </style>
 </head>
 <body>
 <div class="halaman">
-  <%- include('_kop') %>
+  <table class="bingkai">
+    <tfoot><tr><td><div class="ruang-kaki"></div></td></tr></tfoot>
+    <tbody><tr><td>
+      <%- include('_kop') %>
+      <div class="garis-kop"></div>
 
-  <h4 class="judul-logbook">LOGBOOK DOSEN PEMBIMBING MAGANG</h4>
-  <div>Semester / Tahun Akademik: <%= semesterTahun %>&nbsp;&nbsp; Periode Magang: <%= periodeMulai || '..............' %> s.d. <%= periodeSelesai || '..............' %></div>
+      <div class="judul-logbook">
+        <h4>LOGBOOK DOSEN PEMBIMBING MAGANG</h4>
+        <div>Bulan <%= labelBulan %></div>
+      </div>
 
-  <h5 class="bagian">A. Identitas Dosen Pembimbing</h5>
-  <table class="isian">
-    <colgroup><col style="width:27%"><col></colgroup>
-    <tbody><tr><td>Nama Dosen</td><td><%= namaDosen %></td></tr></tbody>
+      <table class="isian info">
+        <colgroup><col style="width:27%"><col></colgroup>
+        <tbody>
+          <tr><td class="label">Semester / Tahun Akademik</td><td><%= semesterTahun %></td></tr>
+          <tr><td class="label">Periode Magang</td><td><%= periodeMulai || '..............' %> s.d. <%= periodeSelesai || '..............' %></td></tr>
+        </tbody>
+      </table>
+
+      <h5 class="bagian">A. Identitas Dosen Pembimbing</h5>
+      <table class="isian info">
+        <colgroup><col style="width:27%"><col></colgroup>
+        <tbody><tr><td class="label">Nama Dosen</td><td><%= namaDosen %></td></tr></tbody>
+      </table>
+
+      <h5 class="bagian">B. LOG MINGGUAN</h5>
+      <table class="isian log">
+        <colgroup><col style="width:6%"><col style="width:18%"><col style="width:16%"><col style="width:30%"><col style="width:30%"></colgroup>
+        <thead><tr><th>No</th><th>Nama Mahasiswa</th><th>Tempat Magang</th><th>TGL 1-15</th><th>TGL 16-31</th></tr></thead>
+        <tbody>
+          <% for (let i = 0; i < Math.max(minBaris, baris.length); i++) { const b = baris[i]; %>
+            <tr>
+              <td class="no"><%= i + 1 %></td>
+              <td><%= b ? b.nama : '' %></td>
+              <td><%= b ? b.tempat : '' %></td>
+              <% [b ? b.paruh1 : [], b ? b.paruh2 : []].forEach(function (daftar) { %>
+                <td><% daftar.forEach(function (c) { %><div class="catatan"><b><%= c.tanggal %></b>: <%= c.teks %></div><% }) %></td>
+              <% }) %>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </td></tr></tbody>
   </table>
 
-  <h5 class="bagian">B. LOG MINGGUAN <span style="font-weight:normal">(<%= labelBulan %>)</span></h5>
-  <table class="isian log">
-    <colgroup><col style="width:6%"><col style="width:18%"><col style="width:16%"><col style="width:30%"><col style="width:30%"></colgroup>
-    <thead><tr><th>No</th><th>Nama Mahasiswa</th><th>Tempat magang</th><th>TGL 1-15</th><th>TGL 16-31</th></tr></thead>
-    <tbody>
-      <% for (let i = 0; i < Math.max(minBaris, baris.length); i++) { const b = baris[i]; %>
-        <tr>
-          <td class="no"><%= i + 1 %></td>
-          <td><%= b ? b.nama : '' %></td>
-          <td><%= b ? b.tempat : '' %></td>
-          <% [b ? b.paruh1 : [], b ? b.paruh2 : []].forEach(function (daftar) { %>
-            <td><% daftar.forEach(function (c) { %><div class="catatan"><b><%= c.tanggal %></b>: <%= c.teks %></div><% }) %></td>
-          <% }) %>
-        </tr>
+  <div class="kaki">
+    <% if (validasi) { %><img src="<%= validasi.qr %>" alt="QR validasi"><% } %>
+    <div>
+      Dokumen ini dicetak dari Sistem Informasi Teknik Elektronika Politeknik Dewantara pada <%= dicetak %> WITA.
+      <% if (validasi) { %>
+        <br>Kode validasi: <span class="kode"><%= validasi.kode %></span>
+        <br>Pindai QR atau masukkan kode di <%= validasi.urlValidasi %>
       <% } %>
-    </tbody>
-  </table>
+    </div>
+  </div>
 </div>
 </body>
 </html>

@@ -746,6 +746,10 @@ router.get('/validasi', async (req, res) => {
       if (!hasil && /^LP-[A-Z0-9]{10}$/i.test(kodeTrim)) {
         hasil = await require('../helpers/lembarPengesahanHelper').cariLembarByKode(kodeTrim.toUpperCase());
       }
+
+      if (!hasil && /^LD-[A-F0-9]{10}$/i.test(kodeTrim)) {
+        hasil = await require('../helpers/logbookDosenHelper').cariLogbookDosenByKode(kodeTrim.toUpperCase());
+      }
     } catch (error) {
       console.error('Error validasi surat:', error);
     }
