@@ -56,6 +56,9 @@ async function buildLogbookDosenData(dosen, bulan, kosong) {
   };
   if (kosong) return data;
 
+  // Lembar terisi: jumlah baris = jumlah mahasiswa (minimal 1). Format kosong tetap 8 baris.
+  data.minBaris = 1;
+
   const mahasiswaList = await getMahasiswaBimbinganPa(dosen.id);
   const periodePerMhs = await ambilPeriodePerMahasiswa(db, mahasiswaList.map((m) => m.id));
   const daftarMulai = [];
