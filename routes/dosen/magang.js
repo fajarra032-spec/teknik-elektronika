@@ -40,6 +40,7 @@ const { hariIniWITA, pilihPeriodeDefault, rentangLogbookPeriode, terapkanRentang
 const { getMagangPeriodsByMahasiswa: getSemuaPeriodeMahasiswa } = require('../../models/magangPeriodModel');
 const { tampilkanCetakLogbook } = require('../../helpers/logbookPdfHelper');
 const magangNotif = require('../../helpers/magangNotifHelper');
+const { buildLogbookDosenData } = require('../../helpers/logbookDosenHelper');
 const {
   ROLE_PEMBIMBING,
   isPembimbingMahasiswa,
@@ -192,6 +193,20 @@ async function getActiveMagangPeriods(mahasiswaId) {
     return [];
   }
 }
+
+// ============================================================================
+// CETAK LOGBOOK DOSEN PEMBIMBING (per bulan)
+// HARUS berada di atas router.get('/:userId') agar tidak dianggap ID mahasiswa.
+// ============================================================================
+router.get('/cetak-logbook-dosen', async (req, res) => {
+  try {
+    const data = await buildLogbookDosenData(req.dosen, req.query.bulan, req.query.kosong === '1');
+    res.render('magang/logbook_dosen_print', data);
+  } catch (error) {
+    console.error('Error cetak logbook dosen pembimbing:', error);
+    res.status(500).send('Gagal mencetak logbook dosen');
+  }
+});
 
 // ============================================================================
 // ROUTE DAFTAR MAHASISWA BIMBINGAN

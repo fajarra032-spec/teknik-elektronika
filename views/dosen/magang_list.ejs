@@ -590,6 +590,15 @@
     </a>
   </div>
 
+  <!-- Cetak Logbook Dosen Pembimbing -->
+  <form class="filter-section" action="/dosen/magang/cetak-logbook-dosen" method="get" target="_blank">
+    <label for="bulanLogbook" class="fw-semibold mb-0"><i class="bi bi-journal-text"></i> Logbook Dosen Pembimbing</label>
+    <input type="month" id="bulanLogbook" name="bulan" class="form-control" style="flex:0 1 220px" required
+           value="<%= new Date(Date.now() + 8 * 3600 * 1000).toISOString().substring(0, 7) %>">
+    <button type="submit" class="btn-filter"><i class="bi bi-printer"></i> Cetak Logbook</button>
+    <button type="submit" class="btn-reset" name="kosong" value="1">Format Kosong</button>
+  </form>
+
   <!-- Statistik Ringkasan -->
   <% if (mahasiswaList.length > 0) { 
     const totalMahasiswa = mahasiswaList.length;
